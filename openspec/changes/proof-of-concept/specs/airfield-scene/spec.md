@@ -14,7 +14,11 @@ The scene SHALL show one hangar per registered project, labelled with its name, 
 - **THEN** two hangars are drawn, A to the left of B, A with its main plane in the doorway and two stands in front, B with only its main plane
 
 ### Requirement: The whole airfield fits the window
-The scene SHALL draw at an integer pixel scale, the largest from 1 to 3 at which the whole airfield fits the window, and SHALL recompute it when the window or the model changes size.
+The scene SHALL draw at an integer pixel scale, the largest from 1 to 3 times the screen's scale factor (rounded) at which the whole airfield fits the window, and SHALL recompute it when the window or the model changes size. On a screen with a scale factor above 1 the window SHALL open at its size times that factor, so it keeps its size on screen.
+
+#### Scenario: Retina screen
+- **WHEN** the screen's scale factor is 2 and the airfield fits the window at scale 6
+- **THEN** it is drawn at scale 6, the same size on screen as scale 3 on a screen with factor 1
 
 #### Scenario: Many worktrees
 - **WHEN** the airfield is wider than the window at scale 3 but fits at scale 2

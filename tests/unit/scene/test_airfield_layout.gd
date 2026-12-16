@@ -21,6 +21,11 @@ func test_scale_never_goes_below_one() -> void:
 	assert_eq(AirfieldLayout.scale_for(Vector2i(5000, 3000), Vector2i(1280, 720)), 1)
 
 
+func test_scale_doubles_its_ceiling_on_a_retina_screen() -> void:
+	assert_eq(AirfieldLayout.scale_for(Vector2i(400, 200), Vector2i(2560, 1440), 2.0), 6)
+	assert_eq(AirfieldLayout.scale_for(Vector2i(400, 200), Vector2i(1280, 720), 2.0), 3)
+
+
 func test_hangars_are_placed_left_to_right_in_project_order() -> void:
 	var layout := AirfieldLayout.build(_two_projects())
 	assert_eq(layout.hangars.size(), 2)

@@ -28,8 +28,8 @@
 - [x] 4.1 Write `StandMapper` and `AirfieldView`; verify a test per scenario of the `airfield-scene` requirements on states, open panels, holding order, take-off and feed problems
 - [x] 4.2 Write the layout and integer scale; verify tests for scale choice at three window sizes and for hangar order
 - [ ] 4.3 Draw the scene from the view with placeholder rectangles, then with the art once merged; verify in a demo capture
-- [ ] 4.4 Write the demo feed and `fixtures/demo/timeline.json` covering every state of the `demo-mode` spec; verify a test that walks the timeline through the mapper and finds every state within 60 seconds
-- [ ] 4.5 Add `--demo`, `--capture` and `--capture-after`; verify a capture is written and that `--capture` without `--demo` exits with 2
+- [x] 4.4 Write the demo feed and `fixtures/demo/timeline.json` covering every state of the `demo-mode` spec; verify a test that walks the timeline through the mapper and finds every state within 60 seconds
+- [x] 4.5 Add `--demo`, `--capture` and `--capture-after`; verify a capture is written and that `--capture` without `--demo` exits with 2
 - [ ] 4.6 Vertical slice: one stand, one plane, one mechanic in its three states, in demo mode; show the owner the captures and wait for their go-ahead before 4.7
 - [ ] 4.7 Wire the live feed into the scene and merge the art and feed branches into `feature/poc`; verify the tests still pass after each merge
 - [ ] 4.8 Document how to run the app, in demo mode and live, in the README; run the commands as written

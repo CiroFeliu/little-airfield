@@ -13,6 +13,7 @@ func _ready() -> void:
 		printerr(options.error)
 		get_tree().quit(USAGE_EXIT)
 		return
+	_fit_window_to_screen()
 	_airfield = Airfield.new()
 	add_child(_airfield)
 	get_viewport().size_changed.connect(_fit)
@@ -41,9 +42,19 @@ func _on_round(model: AirfieldModel) -> void:
 func _fit() -> void:
 	var window := get_viewport().get_visible_rect().size
 	var size := _airfield.airfield_size()
-	var scale_factor := AirfieldLayout.scale_for(size, Vector2i(window))
+	var scale_factor := AirfieldLayout.scale_for(size, Vector2i(window), DisplayServer.screen_get_scale())
 	_airfield.scale = Vector2.ONE * scale_factor
 	_airfield.position = ((window - Vector2(size * scale_factor)) / 2.0).floor().max(Vector2.ZERO)
+
+
+func _fit_window_to_screen() -> void:
+	var screen_scale := DisplayServer.screen_get_scale()
+	if screen_scale <= 1.0 or DisplayServer.get_name() == "headless":
+		return
+	var window := get_window()
+	var screen := DisplayServer.screen_get_usable_rect(window.current_screen)
+	window.size = (Vector2(window.size) * screen_scale).min(Vector2(screen.size))
+	window.position = screen.position + (screen.size - window.size) / 2
 
 
 func _capture_later(path: String, seconds: float) -> void:

@@ -61,8 +61,9 @@ static func build(view: AirfieldView) -> AirfieldLayout:
 	return layout
 
 
-static func scale_for(airfield_size: Vector2i, window: Vector2i) -> int:
-	for candidate in range(MAX_SCALE, 1, -1):
+static func scale_for(airfield_size: Vector2i, window: Vector2i, screen_scale: float = 1.0) -> int:
+	var largest := maxi(1, roundi(MAX_SCALE * maxf(screen_scale, 1.0)))
+	for candidate in range(largest, 1, -1):
 		if airfield_size.x * candidate <= window.x and airfield_size.y * candidate <= window.y:
 			return candidate
 	return 1
