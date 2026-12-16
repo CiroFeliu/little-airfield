@@ -2,10 +2,10 @@
 
 ## 1. Scaffold (feature/poc, before the batches)
 
-- [ ] 1.1 Create `project.godot` (Godot 4.8, pixel snap, nearest filter, main scene placeholder) and the folders of design.md; verify `godot --headless --path . --import` ends without errors
-- [ ] 1.2 Write the model classes in `src/model/` as design.md lists them; verify they load in a test
-- [ ] 1.3 Write `tests/run.gd` and `scripts/test.sh` with one passing and one deliberately failing test checked locally (the failing one removed after); verify the script exits 0 with the passing test only, 1 with a failure and 1 when a script error is printed
-- [ ] 1.4 Add a README section with the exact commands to import and to run the tests, run as written
+- [x] 1.1 Create `project.godot` (Godot 4.8, pixel snap, nearest filter, main scene placeholder) and the folders of design.md; verify `godot --headless --path . --import` ends without errors
+- [x] 1.2 Write the model classes in `src/model/` as design.md lists them; verify they load in a test
+- [x] 1.3 Write `tests/run.gd` and `scripts/test.sh` with one passing and one deliberately failing test checked locally (the failing one removed after); verify the script exits 0 with the passing test only, 1 with a failure and 1 when a script error is printed
+- [x] 1.4 Add a README section with the exact commands to import and to run the tests, run as written
 
 ## 2. Art (own worktree)
 

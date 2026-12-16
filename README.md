@@ -21,6 +21,16 @@ It's a separate project: Taxilane doesn't need it, and it only reads what Taxila
 | The build queue | Planes holding short of the runway |
 | A merged branch | The plane takes off |
 
+## Running the tests
+
+You need [Godot 4.8](https://godotengine.org) on your `PATH` as `godot` (or set `GODOT` to its path).
+
+```sh
+./scripts/test.sh
+```
+
+It imports the project, runs every test headless and fails when a test fails or the engine prints an error.
+
 ## Built by AI
 
 Little Airfield is an experiment: its code is written by AI agents, with a person deciding what to build and what is good enough.
