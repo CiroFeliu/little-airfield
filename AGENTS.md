@@ -4,10 +4,50 @@ Little Airfield shows the AI coding agents of one machine as mechanics on a pixe
 
 ## Repository
 
-- Public, Apache-2.0. Everything committed is published for good: no secrets, no absolute paths from a real machine, no real project, branch or session names. Fixtures and screenshots use invented data.
+- Public, Apache-2.0. See "Nothing private" below before committing anything.
 - Default branch: `main`. Each change goes in its own worktree and branch, and reaches `main` through a pull request.
 - Documentation, commits and text in the app are in English.
 - No comments in code.
+
+## Nothing private
+
+This repository is public and the app reads live data from a real machine, so the easiest mistake is publishing that data. What is pushed stays published, even if it's deleted later.
+
+- No value from real Taxilane output is ever committed, not even with the names changed. It carries what people ask their agents and what the agents answer (`agents[].activity`), besides the names of projects, branches, worktrees and sessions, paths, process ids and local addresses.
+- Never commit secrets, personal data, paths from a real machine, host names or addresses either.
+- Both rules also cover commit messages, pull requests, issues and this file.
+- Fixtures are invented from the documented format. They are never made by saving real output and editing it.
+- Screenshots, videos and any other capture that leaves the machine come from demo mode only.
+- Real output saved while debugging, logs and captures of live data go in `local/`. Git ignores it, and its `.gdignore` keeps Godot from importing it and packing it into a build. Nothing under `local/` is copied elsewhere in the repository.
+- Before each commit, stage explicit paths, read the staged diff and open every staged image. Before each push, read everything that is about to go out.
+- Assets go in only when their license allows redistribution, with their entry in `CREDITS.md` in the same commit.
+- If something private was already committed or pushed, stop and tell the owner. Don't amend it or force-push.
+
+## Working here
+
+**OpenSpec or straight to code.** The agent decides when it picks up the work and says which path it takes, and why, in one line of its first message and in the pull request.
+
+- It goes through OpenSpec (`openspec/`) when any of these is true: it adds or changes described behaviour, it changes the data contract or the state mapping, it needs a choice between alternatives, it adds a dependency or an asset pack, or it widens the scope.
+- It goes straight to code when none of those is true: a fix that restores the behaviour already described, even when it's visible, a refactor with no visible change, tests, documentation or internal configuration.
+- Before the pull request, the agent checks the diff against the first list. If a straight-to-code change now meets any of its points, it stops and writes the proposal.
+
+The proof of concept is one OpenSpec change.
+
+**Checking the work.** A change isn't done until the checks that apply to it pass:
+
+- Always, once there are tests: they run headless. Read the output as well as the exit code: an engine run that ends well can still have printed script errors, and those count as failures.
+- When it changes what is drawn: the agent looks at the result itself, in a capture of demo mode, before showing it. Headless runs draw nothing, so captures need a window.
+- When it touches how the app runs Taxilane, polls it or reads its output: one run with live data as well, because fixtures can't show a command that fails to start. Its captures stay in `local/`.
+
+The exact commands are written in the README as soon as they exist and have been run.
+
+**Godot files.**
+
+- `.godot/` is a local cache and is never committed. The `.import` and `.uid` files next to the sources are committed.
+- Scenes and resources stay in their text formats (`.tscn`, `.tres`), in small scenes, so that two changes rarely touch the same file.
+- A new worktree has no `.godot/` cache: import the project once before running it or its tests.
+
+**Where things are written down.** Decisions about the whole project go in this file, those of one change in its OpenSpec design, how to run and test in the README, and the origin of assets in `CREDITS.md`. Nothing goes in an agent's own memory.
 
 ## Decisions
 

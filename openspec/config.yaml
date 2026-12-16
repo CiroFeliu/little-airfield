@@ -1,0 +1,13 @@
+schema: spec-driven
+
+context: |
+  Write all artifacts in English, whatever the language of the conversation.
+  AGENTS.md holds the scope, the decisions and the data contract: link to it instead of repeating it.
+  Little Airfield is a toy with a closed scope. A change that widens it says so in its proposal and waits for approval.
+
+rules:
+  proposal:
+    - Say what is out of scope.
+    - Link the issue when there is one.
+  tasks:
+    - End with one task for each check that AGENTS.md asks of this change under "Checking the work".
