@@ -9,10 +9,10 @@
 
 ## 2. Art (own worktree)
 
-- [ ] 2.1 Write `tools/draw_sprites.gd` with the Sweetie 16 palette and the PNG strip writer; verify a run writes the files and a second run leaves `git status` clean
-- [ ] 2.2 Draw the mechanic strips (working, waiting, resting); verify in a capture at scale 1 and 3 that the three looks differ in pose and colour
-- [ ] 2.3 Draw the planes (south, south open, east, shadow), hangars, tower, cone and tiles; verify every file in design.md's table exists with its frame size and count, checked by a test
-- [ ] 2.4 Write `CREDITS.md` (art drawn for this project by its generator; Sweetie 16 palette by GrafxKid with its source); verify every image under `art/` is covered
+- [x] 2.1 Write `tools/draw_sprites.gd` with the Sweetie 16 palette and the PNG strip writer; verify a run writes the files and a second run leaves `git status` clean
+- [x] 2.2 Draw the mechanic strips (working, waiting, resting); verify in a capture at scale 1 and 3 that the three looks differ in pose and colour
+- [x] 2.3 Draw the planes (south, south open, east, shadow), hangars, tower, cone and tiles; verify every file in design.md's table exists with its frame size and count, checked by a test
+- [x] 2.4 Write `CREDITS.md` (art drawn for this project by its generator; Sweetie 16 palette by GrafxKid with its source); verify every image under `art/` is covered
 
 ## 3. Feed (own worktree)
 
