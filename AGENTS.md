@@ -90,4 +90,5 @@ Out of scope: a layout editor, character customisation, sound, launching or cont
 
 ## Gaps found in Taxilane
 
-None yet.
+- **`status` has no path option.** `taxilane status --json` reads the repository of the current directory and takes no path, and Godot's `OS.execute_with_pipe` can't set a working directory. Workaround: the feed runs it through `/bin/sh -c 'cd "$1" && shift && exec "$@"' sh <repository> <taxilane> status --json`, with every path passed as a positional argument so the shell never parses one.
+- **`status --json` can report an agent state outside the documented four.** Its reference lists `working`, `blocked`, `done` and `idle`, but a Claude session with a background shell comes out as `background`, which its architecture notes say should read as `done`. Workaround: the feed maps any state it doesn't know to unknown, as the `taxilane-feed` spec asks, so the airfield doesn't break.
