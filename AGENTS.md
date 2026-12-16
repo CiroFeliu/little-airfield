@@ -68,9 +68,12 @@ Two commands, both documented in Taxilane's `docs/guide/cli.md`:
 | `agents[].state`: `working` | The mechanic repairs the plane |
 | `agents[].state`: `blocked` | The mechanic waves marshalling paddles |
 | `agents[].state`: `done` or `idle` | The mechanic rests by the plane |
-| no agents, `status.uncommittedChanges` above 0 | The plane has its panels open and nobody around |
+| no agents, `status.uncommittedChanges` above 0 | The plane is parked close to others with its panels open, or an open toolbox by a quiet project's shed |
+| no agents, no changes, no build | The plane is stored in its hangar; a tail shows in the doorway |
 | `build.running`, `build.waiting` | On the runway, or holding short in queue order |
 | `status.merged` | The plane takes off |
+
+The airfield shows what is happening, not everything that exists, so it stays readable with dozens of projects and worktrees: only active worktrees (with agents, a build, a problem or a take-off) get a stand, projects with none of them are small sheds behind the hangars, and every other worktree is still shown parked or stored.
 
 - One `status` call takes around half a second of wall time and uses several cores. Poll outside the main thread, never start a round before the previous one ends, and leave a few seconds between rounds.
 - Any field can be `null`, and a command can fail or be missing. The airfield stays up and shows it.
@@ -80,7 +83,7 @@ Two commands, both documented in Taxilane's `docs/guide/cli.md`:
 
 Done when all of this is true:
 
-1. One airfield scene shows the registered projects as hangars and their worktrees as stands, with live data.
+1. One airfield scene shows the registered projects, busy ones as hangars and quiet ones as sheds, and every worktree as a stand, a parked plane or a stored one, with live data.
 2. The three agent states (working, waiting for you, resting) can be told apart at a glance, without reading text.
 3. Builds queue at the runway in their real order.
 4. Demo mode shows every state.
@@ -92,3 +95,4 @@ Out of scope: a layout editor, character customisation, sound, launching or cont
 
 - **`status` has no path option.** `taxilane status --json` reads the repository of the current directory and takes no path, and Godot's `OS.execute_with_pipe` can't set a working directory. Workaround: the feed runs it through `/bin/sh -c 'cd "$1" && shift && exec "$@"' sh <repository> <taxilane> status --json`, with every path passed as a positional argument so the shell never parses one.
 - **`status --json` can report an agent state outside the documented four.** Its reference lists `working`, `blocked`, `done` and `idle`, but a Claude session with a background shell comes out as `background`, which its architecture notes say should read as `done`. Workaround: the feed maps any state it doesn't know to unknown, as the `taxilane-feed` spec asks, so the airfield doesn't break.
+- **No read command lists multirepos.** Taxilane keeps the multirepos it knows in `~/.taxilane/multirepos.json`, and `project list --json` doesn't say which multirepo a project belongs to. Workaround: none yet; projects aren't grouped by multirepo, and reading that file directly would break the "Read-only" decision above.

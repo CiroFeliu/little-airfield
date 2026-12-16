@@ -157,6 +157,62 @@
         "ios": null
       },
       "pools": []
+    },
+    {
+      "path": "/demo/orchard-worktrees/compost",
+      "branch": "feature/compost",
+      "head": "0000000000000000000000000000000000000000",
+      "main": false,
+      "locked": false,
+      "folderMissing": false,
+      "origin": "taxilane",
+      "base": "main",
+      "agents": [],
+      "status": {
+        "uncommittedChanges": 0,
+        "upstream": null,
+        "mainBranch": null,
+        "base": null,
+        "merged": false,
+        "lastCommitAt": "2026-01-01T10:00:00Z",
+        "createdAt": "2026-01-01T09:00:00Z"
+      },
+      "listeningPorts": null,
+      "desktop": null,
+      "build": null,
+      "devices": {
+        "android": null,
+        "ios": null
+      },
+      "pools": []
+    },
+    {
+      "path": "/demo/orchard-worktrees/ladders",
+      "branch": "fix/ladders",
+      "head": "0000000000000000000000000000000000000000",
+      "main": false,
+      "locked": false,
+      "folderMissing": false,
+      "origin": "taxilane",
+      "base": "main",
+      "agents": [],
+      "status": {
+        "uncommittedChanges": 0,
+        "upstream": null,
+        "mainBranch": null,
+        "base": null,
+        "merged": false,
+        "lastCommitAt": "2026-01-01T10:00:00Z",
+        "createdAt": "2026-01-01T09:00:00Z"
+      },
+      "listeningPorts": null,
+      "desktop": null,
+      "build": null,
+      "devices": {
+        "android": null,
+        "ios": null
+      },
+      "pools": []
     }
   ]
 }

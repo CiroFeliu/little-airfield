@@ -8,6 +8,9 @@ const TAXI_SPEED := 60.0
 const TAKE_OFF_SECONDS := 5.0
 const MECHANIC_SIZE := Vector2i(16, 32)
 const LABEL_SIZE := 8
+const TAIL_SLOTS: Array[int] = [6, 74, 40]
+const TAIL_RISE := 22
+const TOOLBOX_PILE_WIDTH := 2
 
 var view := AirfieldView.new()
 var layout := AirfieldLayout.build(view)
@@ -34,6 +37,9 @@ func _ready() -> void:
 		"hangar_closed": SpriteSheet.load_strip("hangar_closed", AirfieldLayout.HANGAR_SIZE, 1),
 		"tower": SpriteSheet.load_strip("tower", AirfieldLayout.TOWER_SIZE, 1),
 		"cone": SpriteSheet.load_strip("cone", Vector2i(16, 16), 1),
+		"shed": SpriteSheet.load_strip("shed", AirfieldLayout.SHED_SIZE, 1),
+		"tail": SpriteSheet.load_strip("tail", Vector2i(16, 16), 1),
+		"toolbox": SpriteSheet.load_strip("toolbox", Vector2i(16, 16), 1),
 		"tiles": SpriteSheet.load_strip("tiles", Vector2i(TILE, TILE), 8),
 	}
 
@@ -80,15 +86,14 @@ func _plane_target(stand: AirfieldView.StandView) -> Vector2:
 
 
 func _stand_origin(stand: AirfieldView.StandView) -> Vector2i:
-	var origin: Vector2i = layout.stands.get(stand.key, Vector2i.ZERO)
-	if stand.is_main:
-		return origin
-	return origin + Vector2i((AirfieldLayout.STAND_SIZE.x - AirfieldLayout.PLANE_SIZE.x) / 2, 0)
+	return layout.planes.get(stand.key, Vector2i.ZERO)
 
 
 func _draw() -> void:
 	_draw_ground()
 	_draw_tower()
+	for index in view.sheds.size():
+		_draw_shed(view.sheds[index], layout.sheds[index])
 	for index in view.hangars.size():
 		_draw_hangar(view.hangars[index], layout.hangars[index])
 	for stand in view.all_stands():
@@ -110,8 +115,7 @@ func _draw_ground() -> void:
 		for col in cols:
 			var at := Vector2i(col, row) * TILE
 			_tile(1 if (col * 7 + row * 3) % 11 == 0 else 0, at, Palette.GREEN)
-	var apron_top := AirfieldLayout.MARGIN + AirfieldLayout.HANGAR_SIZE.y
-	for row in range(apron_top / TILE, layout.taxiway.position.y / TILE):
+	for row in range(layout.apron_top / TILE, layout.taxiway.position.y / TILE):
 		for col in cols:
 			_tile(2, Vector2i(col, row) * TILE, Palette.SLATE)
 	for col in cols:
@@ -132,12 +136,24 @@ func _draw_hangar(hangar: AirfieldView.HangarView, rect: Rect2i) -> void:
 	var sheet: SpriteSheet = _sheets["hangar_closed" if hangar.closed else "hangar_open"]
 	sheet.draw(self, Vector2(rect.position), 0, Palette.RED if hangar.closed else Palette.STEEL)
 	_label(hangar.name, Vector2(rect.position.x, rect.position.y + 10), Palette.WHITE)
+	if not hangar.closed:
+		for index in mini(hangar.stored, TAIL_SLOTS.size()):
+			var at := rect.position + Vector2i(TAIL_SLOTS[index], rect.size.y - TAIL_RISE)
+			_sheets["tail"].draw(self, Vector2(at), 0, Palette.WHITE)
 	if hangar.closed:
 		_label(hangar.reason, Vector2(rect.position.x, rect.end.y + 10), Palette.SAND)
 
 
+func _draw_shed(shed: AirfieldView.ShedView, rect: Rect2i) -> void:
+	_sheets["shed"].draw(self, Vector2(rect.position), 0, Palette.SLATE)
+	for index in shed.parked:
+		var pile := Vector2i(index % TOOLBOX_PILE_WIDTH * 4, -(index / TOOLBOX_PILE_WIDTH) * 3)
+		var at := Vector2i(rect.end.x + 2, rect.end.y - 16) + pile
+		_sheets["toolbox"].draw(self, Vector2(at), 0, Palette.SAND)
+
+
 func _draw_stand(stand: AirfieldView.StandView) -> void:
-	if stand.is_main:
+	if not layout.stands.has(stand.key):
 		return
 	var origin: Vector2i = layout.stands[stand.key]
 	_tile(3, origin + Vector2i(TILE, 0), Palette.SAND)

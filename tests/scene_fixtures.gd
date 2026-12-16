@@ -40,3 +40,15 @@ static func airfield(projects: Array[ProjectModel]) -> AirfieldModel:
 
 static func single(item: WorktreeModel) -> AirfieldModel:
 	return airfield([project("alpha", [item] as Array[WorktreeModel])] as Array[ProjectModel])
+
+
+static func busy(path: String, branch: String = "feature/x", state: AgentModel.State = AgentModel.State.WORKING) -> WorktreeModel:
+	var item := worktree(path, branch)
+	item.agents = [agent(state)] as Array[AgentModel]
+	return item
+
+
+static func busy_main(path: String) -> WorktreeModel:
+	var item := main_worktree(path)
+	item.agents = [agent(AgentModel.State.WORKING)] as Array[AgentModel]
+	return item

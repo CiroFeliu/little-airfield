@@ -22,10 +22,19 @@ class HangarView:
 	var closed: bool = false
 	var reason: String = ""
 	var stands: Array[StandView] = []
+	var parked: Array[StandView] = []
+	var stored: int = 0
+
+
+class ShedView:
+	extends RefCounted
+	var name: String = ""
+	var parked: int = 0
 
 
 var tower_sign: String = ""
 var hangars: Array[HangarView] = []
+var sheds: Array[ShedView] = []
 var holding: Array[StandView] = []
 var runway: Array[StandView] = []
 
@@ -34,4 +43,5 @@ func all_stands() -> Array[StandView]:
 	var stands: Array[StandView] = []
 	for hangar in hangars:
 		stands.append_array(hangar.stands)
+		stands.append_array(hangar.parked)
 	return stands

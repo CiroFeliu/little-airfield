@@ -32,12 +32,12 @@
 - [x] 4.5 Add `--demo`, `--capture` and `--capture-after`; verify a capture is written and that `--capture` without `--demo` exits with 2
 - [x] 4.6 Vertical slice: one stand, one plane, one mechanic in its three states, in demo mode; show the owner the captures and wait for their go-ahead before 4.7
 - [x] 4.7 Wire the live feed into the scene and merge the art and feed branches into `feature/poc`; verify the tests still pass after each merge
-- [ ] 4.9 Sort worktrees into active, parked and stored and projects into busy and quiet in the mapper; verify a test per scenario of the new `airfield-scene` requirements, including 30 projects and 80 worktrees
-- [ ] 4.10 Lay out the shed rows and parking rows and draw parked planes, tails and toolboxes; verify layout tests and that 30 projects and 80 worktrees fit a 1280×720 window at scale 1 or more
+- [x] 4.9 Sort worktrees into active, parked and stored and projects into busy and quiet in the mapper; verify a test per scenario of the new `airfield-scene` requirements, including 30 projects and 80 worktrees
+- [x] 4.10 Lay out the shed rows and parking rows and draw parked planes, tails and toolboxes; verify layout tests and that 30 projects and 80 worktrees fit a 1280×720 window at scale 1 or more
 - [ ] 4.11 Draw `shed`, `tail` and `toolbox` in the art generator (art session) and merge them; verify the art test covers them
-- [ ] 4.12 Extend the demo fixtures with parked, stored and quiet projects; verify the demo timeline test finds them within 60 seconds
-- [ ] 4.13 Update AGENTS.md: the mapping row for uncommitted changes, the first PoC criterion, and the multirepo gap under "Gaps found in Taxilane"; verify it matches the `airfield-scene` spec
-- [ ] 4.8 Document how to run the app, in demo mode and live, in the README; run the commands as written
+- [x] 4.12 Extend the demo fixtures with parked, stored and quiet projects; verify the demo timeline test finds them within 60 seconds
+- [x] 4.13 Update AGENTS.md: the mapping row for uncommitted changes, the first PoC criterion, and the multirepo gap under "Gaps found in Taxilane"; verify it matches the `airfield-scene` spec
+- [x] 4.8 Document how to run the app, in demo mode and live, in the README; run the commands as written
 
 ## 5. Checks from AGENTS.md "Checking the work"
 

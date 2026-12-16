@@ -14,6 +14,21 @@
       "id": "paper-boats",
       "name": "paper-boats",
       "repository": "/demo/paper-boats"
+    },
+    {
+      "id": "kite-shop",
+      "name": "kite-shop",
+      "repository": "/demo/kite-shop"
+    },
+    {
+      "id": "tide-tables",
+      "name": "tide-tables",
+      "repository": "/demo/tide-tables"
+    },
+    {
+      "id": "windmill",
+      "name": "windmill",
+      "repository": "/demo/windmill"
     }
   ]
 }

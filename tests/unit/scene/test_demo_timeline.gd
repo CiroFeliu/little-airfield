@@ -17,6 +17,11 @@ func _seen_within_a_minute() -> Dictionary:
 		for hangar in view.hangars:
 			if hangar.closed:
 				seen["closed hangar"] = true
+			if hangar.stored > 0 and not hangar.closed:
+				seen["stored tails"] = true
+		for shed in view.sheds:
+			if shed.parked > 0:
+				seen["shed with toolbox"] = true
 		for stand in view.all_stands():
 			seen[PlaneState.keys()[stand.plane]] = true
 			if stand.warning:
@@ -37,7 +42,7 @@ func test_timeline_has_rounds() -> void:
 
 func test_demo_shows_every_state_within_a_minute() -> void:
 	var seen := _seen_within_a_minute()
-	for state in ["WORKING", "WAITING", "RESTING", "PANELS_OPEN", "TAKING_OFF", "cone", "closed hangar", "runway with two holding"]:
+	for state in ["WORKING", "WAITING", "RESTING", "PANELS_OPEN", "TAKING_OFF", "stored tails", "shed with toolbox", "cone", "closed hangar", "runway with two holding"]:
 		assert_true(seen.has(state), "missing " + state)
 
 
