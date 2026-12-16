@@ -1,0 +1,37 @@
+# Proposal
+
+## Why
+
+Little Airfield has its scope, decisions and data contract written down in [AGENTS.md](../../../AGENTS.md), but no app yet. This change builds the proof of concept that AGENTS.md defines under "Proof of concept", so the idea can be judged on a real screen: a cosy airfield you leave open and read at a glance.
+
+There is no issue for it: the owner asked for it directly.
+
+## What Changes
+
+- A Godot 4.8 project at the root of the repository, with one airfield scene seen from a 3/4 top-down view.
+- Sprites drawn for this project by a script in the repository, which writes them as PNG from pixel matrices in the Sweetie 16 palette. 16 px tiles, mechanics of 16×32, everything scaled ×3. No asset pack.
+- Reading Taxilane: `taxilane project list --json`, then `taxilane status --json` in each project's repository, polled off the main thread, one round at a time with a pause between rounds. Nulls, failing commands and a missing `taxilane` keep the airfield up and are shown on it.
+- The state mapping of AGENTS.md "Data": hangars per project, a stand and a plane per worktree, a mechanic per agent in one of three states, a plane with its panels open when it has changes and no agent, builds on the runway or holding short in queue order, and a take-off when a branch is merged.
+- A demo mode that plays invented fixtures covering every state, so the app, its captures and its tests run without Taxilane.
+- Headless tests of the parsing and the state mapping, run by one command with a small test runner written here, documented in the README.
+- Work goes first through a vertical slice in demo mode (one stand, one plane, one mechanic in its three states) that the owner sees before the rest is built.
+
+Out of scope, as AGENTS.md says: a layout editor, character customisation, sound, launching or controlling agents (including the click that opens a waiting session), other data sources, a phone version and installers. Also out: an isometric view, animations beyond what tells the states apart, persisting anything between runs, and any setting other than demo mode on or off.
+
+## Capabilities
+
+### New Capabilities
+
+- `taxilane-feed`: how the app runs Taxilane's read commands, how often, how it parses their output into a model of projects, worktrees, agents and builds, and how it reports failures.
+- `airfield-scene`: what the airfield draws for that model: hangars, stands, planes, mechanics and their states, the runway queue and take-offs, and how problems with the feed are shown.
+- `demo-mode`: how the app runs on invented fixtures instead of Taxilane, and what those fixtures must cover.
+
+### Modified Capabilities
+
+None.
+
+## Impact
+
+- New files: `project.godot`, scenes and scripts, generated sprites with their `.import` files, the sprite-generating script, the tests and their runner, invented fixtures, `CREDITS.md` (the palette and the art's origin) and a README section on how to run and test.
+- New dependency on the machine: Godot 4.8 to run and test. Taxilane only for live data.
+- Taxilane is not changed. Any gap found in its output goes under "Gaps found in Taxilane" in AGENTS.md.

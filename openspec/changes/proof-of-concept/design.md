@@ -1,0 +1,114 @@
+# Design
+
+## Context
+
+The repository holds only documents. Scope, decisions and the data contract are in [AGENTS.md](../../../AGENTS.md); what is built is in `proposal.md` and the three specs. Godot 4.8 is the engine. The work is split into batches that separate sessions build in parallel, each in its own worktree branched from `feature/poc`, so this design fixes the contracts between them before any of them starts.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- Three batches (art, feed, scene) that can be built at the same time and only meet through the contracts below.
+- A vertical slice in demo mode that the owner sees before the rest is finished.
+- Parsing and mapping as plain functions over data, so they are tested headless without a scene.
+
+**Non-Goals:**
+
+- Windows and Linux support. The PoC is run and checked on macOS only; nothing should block other systems, but nothing is done for them.
+- Performance work beyond keeping commands off the main thread.
+
+## Decisions
+
+### Layout of the repository
+
+```
+project.godot
+src/model/      the model classes (contract between feed and scene)
+src/feed/       locating and running taxilane, polling, parsing
+src/scene/      airfield scene, layout, mapping, demo timeline, capture
+art/            generated PNG sprites and their .import files
+tools/          the sprite generator
+fixtures/       invented JSON, for the demo and the tests
+tests/          test runner and tests
+scripts/test.sh the one command that runs the tests
+```
+
+### Model (contract between feed and scene)
+
+Plain `RefCounted` classes in `src/model/`, created by the scaffold before the batches start and only extended afterwards:
+
+- `AirfieldModel`: `problem: String` (empty when fine, otherwise "Taxilane not found" or the `project list` failure), `projects: Array[ProjectModel]`.
+- `ProjectModel`: `id`, `name`, `repository`, `problem: String` (its `status` failure, empty when fine), `worktrees: Array[WorktreeModel]`.
+- `WorktreeModel`: `path`, `branch` (empty when detached), `is_main`, `folder_missing`, `problem` (from `statusProblem`), `uncommitted_changes: int` (-1 when unknown), `merged: bool`, `build_running: int` (0 when `build` is null), `build_waiting: int` (-1 when not waiting), `agents: Array[AgentModel]`.
+- `AgentModel`: `name`, `state` as an enum `WORKING, BLOCKED, DONE, IDLE, UNKNOWN`; `null` and unknown strings map to `UNKNOWN`.
+
+`agents[].activity` and `sessions` are never read into the model: they are the most private part of the output and the airfield doesn't need them.
+
+### Feed
+
+- `TaxilaneLocator` follows the order in the `taxilane-feed` spec.
+- `status --json` must run with the repository as working directory, and Godot's `OS.execute_with_pipe` takes no working directory. The runner calls `/bin/sh -c 'cd "$1" && exec "$2" "$3" "$4"' sh <repo> <taxilane> status --json`, passing paths as positional arguments so no path is ever parsed by the shell. Alternative considered: a `--path` option in Taxilane, which doesn't exist and isn't ours to add; it goes under "Gaps found in Taxilane".
+- Each command is started with `OS.execute_with_pipe(..., false)`, its output read until the process ends, and `OS.kill` after 20 seconds.
+- `FeedPoller` owns one `Thread` that loops: run a round, hand the finished `AirfieldModel` to the main thread with `call_deferred`, sleep 5 seconds. Stopping sets a flag and waits for the thread. A round is a plain function `run_round(runner) -> AirfieldModel`, so tests drive it with a fake runner that returns fixture text.
+- `TaxilaneParser.parse_project_list(text)` and `parse_status(text, project)` return the model or a failure reason, never throw.
+
+### Scene and mapping
+
+- `StandMapper.map(model, previous_model) -> AirfieldView`, a pure function: per worktree, plane state (`PARKED`, `PANELS_OPEN`, `ON_RUNWAY`, `HOLDING`, `TAKING_OFF`, `DEPARTED`), holding position, mechanics with one of three looks (`WORKING`, `WAITING`, `RESTING`) and a warning flag; per project, open or closed hangar; and the tower sign. `TAKING_OFF` needs the previous round, hence `previous_model`. Holding order is `build_waiting` ascending, ties by project order then path.
+- The scene redraws from the `AirfieldView` it gets each round. Positions come from a layout function over the view, so the scene node tree is rebuilt only when the set of projects or worktrees changes.
+- Layout, top to bottom: tower and hangars in a row, a stand row in front of each hangar, a taxiway, the holding line on its left and the runway at the bottom running east. Planes at stands face south; planes on the taxiway and runway face east.
+- Integer scale from 1 to 3, the largest that fits, with nearest filtering and `stretch` off, so pixels stay sharp.
+
+### Art (contract between art and scene)
+
+- Drawn by `tools/draw_sprites.gd`, run headless (`godot --headless --path . -s tools/draw_sprites.gd`), from pixel matrices written in the script, with only the 16 colours of Sweetie 16 (`1a1c2c 5d275d b13e53 ef7d57 ffcd75 a7f070 38b764 257179 29366f 3b5dc9 41a6f6 73eff7 f4f4f4 94b0c2 566c86 333c57`) plus transparency. Running it twice gives the same bytes.
+- Every sprite is a PNG strip of frames laid out horizontally, imported with no filter. Names and frame sizes are fixed:
+
+| File | Frame | Frames | What |
+|---|---|---|---|
+| `art/mechanic_working.png` | 16×32 | 4 | Facing the plane, wrench moving |
+| `art/mechanic_waiting.png` | 16×32 | 2 | Facing the viewer, orange paddles up, arms crossing |
+| `art/mechanic_resting.png` | 16×32 | 2 | Sitting on a crate with a cup, slow breathing |
+| `art/plane_south.png` | 48×32 | 2 | Parked, facing south, propeller still and turning |
+| `art/plane_south_open.png` | 48×32 | 1 | The same with cowling and panels open |
+| `art/plane_east.png` | 48×32 | 2 | Facing east, propeller frames |
+| `art/plane_shadow_east.png` | 48×32 | 1 | Its shadow, for the take-off |
+| `art/hangar_open.png` | 96×64 | 1 | Doors open, dark inside |
+| `art/hangar_closed.png` | 96×64 | 1 | Doors shut |
+| `art/tower.png` | 32×64 | 1 | Control tower |
+| `art/cone.png` | 16×16 | 1 | Warning cone |
+| `art/tiles.png` | 16×16 | 8 | grass, grass variant, apron, stand marking, taxiway line, runway, runway centreline, runway edge |
+
+- The three mechanic looks differ in pose, in motion (fast wrench, wide paddle swing, almost still) and in colour (the paddles are the only orange on the field), so the spec's "at a glance" holds even at scale 1.
+- Text (hangar names, branch labels, tower sign) uses Godot's default font at a small size with antialiasing off. Alternative considered: a pixel font drawn by code, left for later because labels are secondary to the drawings.
+
+### Demo mode and captures
+
+- `fixtures/demo/timeline.json` lists rounds, each with a duration and the `project list` and `status` JSON files it plays. A demo feed replaces the poller and hands each round to the same parser.
+- User arguments (after `--`): `--demo`, `--capture <path>`, `--capture-after <seconds>`.
+- Captures need a window, so the agent runs `godot --path . --screen 1 -- --demo --capture <path> --capture-after 3` on the secondary screen.
+
+### Tests
+
+- A small runner (`tests/run.gd`, a `SceneTree` script) loads every `tests/**/test_*.gd`, runs each method starting with `test_`, prints one line per failure and a total, and quits with 1 when any test fails. No third-party addon: the needs are small and it keeps the project free of dependencies.
+- `scripts/test.sh` imports the project when `.godot/` is missing, runs the runner headless, and fails when the exit code is not 0 or the output contains `SCRIPT ERROR` or `ERROR:`.
+
+### Batches
+
+1. **Scaffold** (`feature/poc`, before the rest): `project.godot`, the folders, the model classes, the test runner, `scripts/test.sh` with one passing test, README section on running tests. Committed and pushed so the batches branch from it.
+2. **Art** (own worktree): the generator, every sprite in the table, `CREDITS.md`.
+3. **Feed** (own worktree): locator, runner, poller, parser, their tests with invented fixtures under `fixtures/feed/`, the live-data check.
+4. **Scene** (`feature/poc`): mapping and its tests, layout, the scene drawn with placeholder rectangles until the art lands, demo timeline and captures. The vertical slice is shown to the owner as soon as art and scene meet.
+
+Art and feed are merged into `feature/poc` when done; the batches only share the files of the scaffold, which they don't edit.
+
+## Risks / Trade-offs
+
+- [Art drawn by code looks crude] → The vertical slice is shown to the owner first; if it doesn't convince, the art batch iterates on the matrices only, with no change to the contract.
+- [`OS.execute_with_pipe` behaves differently from the docs on macOS (process not ending, output buffered)] → The feed batch checks it first with a one-off script against `/bin/echo` and `sleep`, and falls back to blocking `OS.execute` inside the thread with `timeout` from coreutils if needed.
+- [Holding positions read in different rounds per repository disagree] → Taxilane's build line is one first-in-first-out line across every repository (its `build` docs), but each repository's `status` is read at a slightly different moment, so two worktrees can briefly report the same place; ties are broken by project order and path, and the next round corrects it.
+- [Parallel branches drift from the model] → The model classes are fixed in the scaffold; a batch that needs a new field adds it and says so in its hand-back, never renames one.
+
+## Open Questions
+
+- The take-off and taxi animations' exact timing: tuned by eye on the slice, no spec impact.
