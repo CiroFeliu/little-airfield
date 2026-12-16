@@ -34,13 +34,15 @@ static func build(view: AirfieldView) -> AirfieldLayout:
 	for hangar in view.hangars:
 		var others: Array[AirfieldView.StandView] = []
 		for stand in hangar.stands:
-			if stand.is_main:
-				layout.stands[stand.key] = Vector2i(x + (HANGAR_SIZE.x - PLANE_SIZE.x) / 2, MARGIN + HANGAR_SIZE.y - PLANE_SIZE.y)
-			else:
+			if not stand.is_main:
 				others.append(stand)
 		var columns := clampi(others.size(), 1, STANDS_PER_ROW)
 		var width := maxi(HANGAR_SIZE.x, columns * STAND_SIZE.x)
-		layout.hangars.append(Rect2i(Vector2i(x + (width - HANGAR_SIZE.x) / 2, MARGIN), HANGAR_SIZE))
+		var hangar_rect := Rect2i(Vector2i(x + (width - HANGAR_SIZE.x) / 2, MARGIN), HANGAR_SIZE)
+		layout.hangars.append(hangar_rect)
+		for stand in hangar.stands:
+			if stand.is_main:
+				layout.stands[stand.key] = hangar_rect.position + Vector2i((HANGAR_SIZE.x - PLANE_SIZE.x) / 2, HANGAR_SIZE.y - PLANE_SIZE.y)
 		for index in others.size():
 			var cell := Vector2i(index % STANDS_PER_ROW, index / STANDS_PER_ROW)
 			layout.stands[others[index].key] = Vector2i(x, apron_top) + cell * STAND_SIZE
@@ -54,7 +56,7 @@ static func build(view: AirfieldView) -> AirfieldLayout:
 	layout.taxiway = Rect2i(0, taxiway_top, width_needed, TAXIWAY_HEIGHT)
 	layout.runway = Rect2i(0, taxiway_top + TAXIWAY_HEIGHT + GAP / 2, width_needed, RUNWAY_HEIGHT)
 	for index in view.holding.size():
-		layout.holding.append(Vector2i(width_needed - MARGIN - PLANE_SIZE.x - index * HOLDING_SPACING, taxiway_top))
+		layout.holding.append(Vector2i(MARGIN + index * HOLDING_SPACING, taxiway_top))
 	for index in view.runway.size():
 		layout.runway_slots.append(Vector2i(MARGIN + index * RUNWAY_SPACING, layout.runway.position.y + (RUNWAY_HEIGHT - PLANE_SIZE.y) / 2))
 	layout.size = Vector2i(width_needed, layout.runway.end.y + MARGIN)

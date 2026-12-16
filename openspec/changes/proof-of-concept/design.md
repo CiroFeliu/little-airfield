@@ -47,6 +47,7 @@ Plain `RefCounted` classes in `src/model/`, created by the scaffold before the b
 ### Feed
 
 - `TaxilaneLocator` follows the order in the `taxilane-feed` spec.
+- Taxilane lists no multirepos through a read command (they live in `~/.taxilane/multirepos.json`), so projects aren't grouped by multirepo; it goes under "Gaps found in Taxilane".
 - `status --json` must run with the repository as working directory, and Godot's `OS.execute_with_pipe` takes no working directory. The runner calls `/bin/sh -c 'cd "$1" && shift && exec "$@"' sh <repo> <taxilane> status --json`, passing paths as positional arguments so no path is ever parsed by the shell. Alternative considered: a `--path` option in Taxilane, which doesn't exist and isn't ours to add; it goes under "Gaps found in Taxilane".
 - Each command is started with `OS.execute_with_pipe(..., false)`, its output read until the process ends, and `OS.kill` after 20 seconds.
 - Checked on macOS with Godot 4.8 (task 3.1) against `/bin/echo`, `/bin/sh` and `sleep`: output and exit code are read correctly, stdout and stderr come apart, UTF-8 arrives intact and `OS.kill` stops a `sleep 10` at the timeout. Two things shape the runner. The pipes must be drained while the process runs: a child writing more than the pipe buffer (about 64 KB) blocks forever if they are only read at the end. With `blocking` false, `get_buffer` returns at once with what is there, so the runner drains both pipes every 20 ms. And `OS.get_process_exit_code` must not be called after `OS.kill`, which already reaps the child and makes that call print an engine error. The fallback to blocking `OS.execute` isn't needed.
@@ -58,8 +59,9 @@ Plain `RefCounted` classes in `src/model/`, created by the scaffold before the b
 ### Scene and mapping
 
 - `StandMapper.map(model, previous_model) -> AirfieldView`, a pure function: per worktree, plane state (`PARKED`, `PANELS_OPEN`, `ON_RUNWAY`, `HOLDING`, `TAKING_OFF`, `DEPARTED`), holding position, mechanics with one of three looks (`WORKING`, `WAITING`, `RESTING`) and a warning flag; per project, open or closed hangar; and the tower sign. `TAKING_OFF` needs the previous round, hence `previous_model`. Holding order is `build_waiting` ascending, ties by project order then path.
+- Scale (owner's machines reach 30 projects and 80 worktrees): the view sorts worktrees into active (stand on the apron), parked (no agent, changes) and stored (idle), and projects into busy (hangar) and quiet (shed). `PANELS_OPEN` becomes the parked plane and `DEPARTED` worktrees are dropped from the view. Each hangar carries its parked stands and a stored count; each shed carries its parked count. Alternatives considered: scrolling or zooming the camera, which a wallpaper-like scene can't rely on, and hiding idle worktrees entirely, which the owner ruled out ("if it exists, it's shown").
 - The scene redraws from the `AirfieldView` it gets each round. Positions come from a layout function over the view, so the scene node tree is rebuilt only when the set of projects or worktrees changes.
-- Layout, top to bottom: tower and hangars in a row, a stand row in front of each hangar, a taxiway, the holding line on its left and the runway at the bottom running east. Planes at stands face south; planes on the taxiway and runway face east.
+- Layout, top to bottom: a back row of sheds (wrapping at the airfield's width), the tower and hangars in a row, in front of each hangar its rows of stands and then one parking row where parked planes stand 24 px apart, a taxiway with the holding line starting at its west end, and the runway at the bottom where take-offs run east from the west end. Planes at stands and in parking face south; on the taxiway and runway a plane faces where it moves, and in the holding line it faces the head of the line.
 - Integer scale from 1 to 3, the largest that fits, with nearest filtering and `stretch` off, so pixels stay sharp.
 
 ### Art (contract between art and scene)
@@ -81,6 +83,9 @@ Plain `RefCounted` classes in `src/model/`, created by the scaffold before the b
 | `art/tower.png` | 32×64 | 1 | Control tower |
 | `art/cone.png` | 16×16 | 1 | Warning cone |
 | `art/tiles.png` | 16×16 | 8 | grass, grass variant, apron, stand marking, taxiway line, runway, runway centreline, runway edge |
+| `art/shed.png` | 32×32 | 1 | Small closed shed of a quiet project |
+| `art/tail.png` | 16×16 | 1 | A plane's tail fin seen in a dark doorway, for stored planes |
+| `art/toolbox.png` | 16×16 | 1 | Open toolbox, for a quiet project's parked worktree |
 
 - The three mechanic looks differ in pose, in motion (fast wrench, wide paddle swing, almost still) and in colour (the paddles are the only orange on the field), so the spec's "at a glance" holds even at scale 1.
 - Text (hangar names, branch labels, tower sign) uses Godot's default font at a small size with antialiasing off. Alternative considered: a pixel font drawn by code, left for later because labels are secondary to the drawings.

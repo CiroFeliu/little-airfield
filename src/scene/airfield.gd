@@ -15,6 +15,7 @@ var elapsed := 0.0
 
 var _sheets := {}
 var _plane_positions := {}
+var _facing_west := {}
 var _take_offs := {}
 var _font: Font
 
@@ -59,7 +60,13 @@ func _process(delta: float) -> void:
 		if not _plane_positions.has(stand.key):
 			_plane_positions[stand.key] = target
 		else:
-			_plane_positions[stand.key] = (_plane_positions[stand.key] as Vector2).move_toward(target, TAXI_SPEED * delta)
+			var current: Vector2 = _plane_positions[stand.key]
+			var next := current.move_toward(target, TAXI_SPEED * delta)
+			if not is_equal_approx(next.x, current.x):
+				_facing_west[stand.key] = next.x < current.x
+			_plane_positions[stand.key] = next
+		if _plane_positions[stand.key].is_equal_approx(target):
+			_facing_west[stand.key] = stand.plane == PlaneState.HOLDING
 	queue_redraw()
 
 
@@ -150,7 +157,10 @@ func _draw_plane(stand: AirfieldView.StandView) -> void:
 	var spinning := int(elapsed * 12.0) % 2
 	var at_stand := at.is_equal_approx(Vector2(_stand_origin(stand)))
 	if not at_stand:
-		_sheets["plane_east"].draw(self, at, spinning, Palette.WHITE)
+		if _facing_west.get(stand.key, false):
+			_sheets["plane_east"].draw_facing_west(self, at, spinning, Palette.WHITE)
+		else:
+			_sheets["plane_east"].draw(self, at, spinning, Palette.WHITE)
 	elif stand.plane == PlaneState.PANELS_OPEN:
 		_sheets["plane_open"].draw(self, at, 0, Palette.SAND)
 	else:

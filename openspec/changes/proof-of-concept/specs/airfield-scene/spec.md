@@ -6,12 +6,44 @@ Draws the model of projects, worktrees, agents and builds as one pixel-art airfi
 
 ## ADDED Requirements
 
-### Requirement: Hangars and stands
-The scene SHALL show one hangar per registered project, labelled with its name, in the order `project list` gives them. Each worktree of a project SHALL have one stand in front of its hangar with a plane, labelled with its branch (or "detached"). The main checkout's plane SHALL stand in the hangar's doorway.
+### Requirement: The airfield shows what is happening
+A worktree SHALL be active when it has agents, a build running or waiting, a missing folder or unreadable status, or a take-off in progress. Only active non-main worktrees SHALL get a stand on the apron, labelled with their branch (or "detached"). Every other worktree that exists SHALL still be shown, parked or stored, as the requirements below say.
 
-#### Scenario: Two projects
-- **WHEN** the model has project A with three worktrees and project B with one
-- **THEN** two hangars are drawn, A to the left of B, A with its main plane in the doorway and two stands in front, B with only its main plane
+#### Scenario: Eighty worktrees, five active
+- **WHEN** a project has 80 worktrees and 5 of them have agents
+- **THEN** 5 stands are drawn on the apron and the other 75 are parked or stored
+
+### Requirement: Hangars for busy projects
+A project SHALL get a full hangar, labelled with its name, when any of its worktrees is active or its `status` failed. Hangars SHALL follow the order `project list` gives. The main checkout's plane SHALL stand in its hangar's doorway when it is active.
+
+#### Scenario: Two busy projects
+- **WHEN** project A has its main checkout and two other worktrees with agents, and project B has only its main checkout with an agent
+- **THEN** two hangars are drawn, A to the left of B, each with its main plane in the doorway, and two stands in front of A
+
+### Requirement: Parked planes
+A worktree with no agents and `status.uncommittedChanges` above 0 that is not otherwise active SHALL be parked: its plane with open panels and no mechanic, close to its neighbours in a parking row in front of its project's hangar. In a quiet project it SHALL be an open toolbox next to the project's shed.
+
+#### Scenario: Left mid-work in a busy project
+- **WHEN** a busy project has three worktrees with no agents and uncommitted changes
+- **THEN** three planes with open panels stand close together in its parking row, with nobody around
+
+#### Scenario: Left mid-work in a quiet project
+- **WHEN** a quiet project has two worktrees with no agents and uncommitted changes
+- **THEN** two open toolboxes are drawn next to its shed
+
+### Requirement: Stored planes
+A worktree with no agents, no uncommitted changes, no build and no problem, and not merged, SHALL be stored inside its project's hangar. The doorway SHALL show one tail per stored worktree, up to three.
+
+#### Scenario: Five idle worktrees
+- **WHEN** a busy project has five idle worktrees besides its active ones
+- **THEN** three tails show in its doorway and no stand is drawn for them
+
+### Requirement: Quiet projects are sheds
+A project with no active worktree and no failed `status` SHALL be a small shed in a row behind the hangars, which wraps onto more rows when it is wider than the airfield. Sheds SHALL follow the order `project list` gives.
+
+#### Scenario: Thirty projects, three busy
+- **WHEN** 30 projects are registered and 3 have active worktrees
+- **THEN** 3 hangars and 27 sheds are drawn, and the airfield fits the window
 
 ### Requirement: The whole airfield fits the window
 The scene SHALL draw at an integer pixel scale, the largest from 1 to 3 times the screen's scale factor (rounded) at which the whole airfield fits the window, and SHALL recompute it when the window or the model changes size. On a screen with a scale factor above 1 the window SHALL open at its size times that factor, so it keeps its size on screen.
@@ -35,30 +67,23 @@ Each agent of a worktree SHALL be a mechanic next to its plane. `working` SHALL 
 - **WHEN** an agent goes from `working` to `blocked` between two rounds
 - **THEN** its mechanic switches to waving paddles within one round
 
-### Requirement: Open panels without agents
-A worktree with no agents and `status.uncommittedChanges` above 0 SHALL show its plane with its panels open and no mechanic around. A worktree with no agents and no changes SHALL show its plane closed with no mechanic.
-
-#### Scenario: Left mid-work
-- **WHEN** a worktree has no agents and 5 uncommitted changes
-- **THEN** its plane has open panels and nobody at the stand
-
 ### Requirement: Builds at the runway in queue order
-A worktree whose `build.running` is above 0 SHALL have its plane on the runway. Worktrees whose `build.waiting` is not `null` SHALL have their planes holding short of the runway, in ascending order of `build.waiting`, across all projects. Their mechanics SHALL stay at the stand.
+A worktree whose `build.running` is above 0 SHALL have its plane on the runway. Worktrees whose `build.waiting` is not `null` SHALL have their planes holding short of the runway, in ascending order of `build.waiting`, across all projects, the first one nearest where take-offs start. Their mechanics SHALL stay at the stand. A moving plane SHALL face where it moves.
 
 #### Scenario: One building, two waiting
 - **WHEN** worktree X has `build.running` 1, Y has `build.waiting` 2 and Z has `build.waiting` 1
 - **THEN** X's plane is on the runway, Z's plane is first in the holding line and Y's second
 
 ### Requirement: Take-off on merge
-When a non-main worktree seen unmerged in one round is `status.merged` in a later round, its plane SHALL taxi to the runway and take off once. A worktree already merged the first time it is seen SHALL show an empty stand with its label, without a take-off.
+When a non-main worktree seen unmerged in one round is `status.merged` in a later round, its plane SHALL taxi to the runway and take off once. A worktree already merged the first time it is seen SHALL NOT be drawn, since its plane has already left.
 
 #### Scenario: Merged while the app runs
 - **WHEN** a worktree was not merged in the previous round and is merged in this one
-- **THEN** its plane takes off and the stand is left empty
+- **THEN** its plane takes off and is not drawn afterwards
 
 #### Scenario: Merged before the app started
 - **WHEN** the first round shows a merged worktree
-- **THEN** its stand is empty and nothing takes off
+- **THEN** nothing is drawn for it and nothing takes off
 
 ### Requirement: Feed problems are visible
 The scene SHALL stay up whatever the feed reports. "Taxilane not found" or a failed `project list` SHALL be shown as a sign on the control tower with its one-line reason. A project whose `status` failed SHALL show its hangar closed with its reason. A worktree with a missing folder or an unreadable status SHALL show a warning cone at its stand.

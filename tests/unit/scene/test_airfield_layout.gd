@@ -37,6 +37,8 @@ func test_main_plane_sits_in_the_doorway_and_stands_in_front() -> void:
 	var layout := AirfieldLayout.build(_two_projects())
 	var door: Vector2i = layout.stands["/a"]
 	assert_true(layout.hangars[0].has_point(door))
+	var hangar_middle := layout.hangars[0].position.x + AirfieldLayout.HANGAR_SIZE.x / 2
+	assert_eq(door.x + AirfieldLayout.PLANE_SIZE.x / 2, hangar_middle)
 	var stand: Vector2i = layout.stands["/a-1"]
 	assert_true(stand.y >= layout.hangars[0].end.y)
 	assert_true(layout.stands["/a-2"].x > stand.x)
@@ -50,14 +52,14 @@ func test_nothing_overlaps_the_runway() -> void:
 	assert_eq(layout.size.y, layout.runway.end.y + AirfieldLayout.MARGIN)
 
 
-func test_first_in_line_is_closest_to_the_runway_end() -> void:
+func test_first_in_line_is_closest_to_where_the_take_off_starts() -> void:
 	var x := F.worktree("/x")
 	x.build_waiting = 1
 	var y := F.worktree("/y")
 	y.build_waiting = 2
 	var layout := AirfieldLayout.build(StandMapper.map(F.airfield([F.project("alpha", [x, y] as Array[WorktreeModel])] as Array[ProjectModel])))
 	assert_eq(layout.holding.size(), 2)
-	assert_true(layout.holding[0].x > layout.holding[1].x)
+	assert_true(layout.holding[0].x < layout.holding[1].x)
 
 
 func test_many_stands_wrap_into_rows() -> void:

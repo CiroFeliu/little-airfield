@@ -21,7 +21,7 @@ Fixtures SHALL be JSON in exactly the format of `project list --json` and `statu
 - **THEN** it is parsed by the same code that parses Taxilane's output
 
 ### Requirement: The demo shows every state
-The demo SHALL play a looping timeline of fixture rounds that, within its first 60 seconds, shows: mechanics working, blocked and resting, a plane with open panels and nobody around, one plane on the runway with at least two holding short, a take-off, a closed hangar from a failed project, and a warning cone.
+The demo SHALL play a looping timeline of fixture rounds that, within its first 60 seconds, shows: mechanics working, blocked and resting, parked planes with open panels, tails of stored planes in a doorway, a shed with an open toolbox, one plane on the runway with at least two holding short, a take-off, a closed hangar from a failed project, and a warning cone.
 
 #### Scenario: Watching the demo for a minute
 - **WHEN** the demo has run for 60 seconds

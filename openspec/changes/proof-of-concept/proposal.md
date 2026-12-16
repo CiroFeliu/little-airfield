@@ -11,12 +11,13 @@ There is no issue for it: the owner asked for it directly.
 - A Godot 4.8 project at the root of the repository, with one airfield scene seen from a 3/4 top-down view.
 - Sprites drawn for this project by a script in the repository, which writes them as PNG from pixel matrices in the Sweetie 16 palette. 16 px tiles, mechanics of 16×32, everything scaled ×3. No asset pack.
 - Reading Taxilane: `taxilane project list --json`, then `taxilane status --json` in each project's repository, polled off the main thread, one round at a time with a pause between rounds. Nulls, failing commands and a missing `taxilane` keep the airfield up and are shown on it.
-- The state mapping of AGENTS.md "Data": hangars per project, a stand and a plane per worktree, a mechanic per agent in one of three states, a plane with its panels open when it has changes and no agent, builds on the runway or holding short in queue order, and a take-off when a branch is merged.
+- The state mapping of AGENTS.md "Data": a mechanic per agent in one of three states, builds on the runway or holding short in queue order, and a take-off when a branch is merged.
+- An airfield that shows what is happening, so it stays readable with 30 projects and 80 worktrees: only active worktrees get a stand, worktrees with changes and no agent park close together with open panels, idle ones are stored in their hangar, and quiet projects become small sheds. Every worktree that exists is still shown. AGENTS.md's mapping row for uncommitted changes and the first PoC criterion change to match.
 - A demo mode that plays invented fixtures covering every state, so the app, its captures and its tests run without Taxilane.
 - Headless tests of the parsing and the state mapping, run by one command with a small test runner written here, documented in the README.
 - Work goes first through a vertical slice in demo mode (one stand, one plane, one mechanic in its three states) that the owner sees before the rest is built.
 
-Out of scope, as AGENTS.md says: a layout editor, character customisation, sound, launching or controlling agents (including the click that opens a waiting session), other data sources, a phone version and installers. Also out: an isometric view, animations beyond what tells the states apart, persisting anything between runs, and any setting other than demo mode on or off.
+Out of scope, as AGENTS.md says: a layout editor, character customisation, sound, launching or controlling agents (including the click that opens a waiting session), other data sources, a phone version and installers. Also out: grouping projects by Taxilane multirepo (Taxilane has no read command that lists multirepos), an isometric view, animations beyond what tells the states apart, persisting anything between runs, and any setting other than demo mode on or off.
 
 ## Capabilities
 

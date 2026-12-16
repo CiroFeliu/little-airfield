@@ -15,6 +15,12 @@ static func load_strip(file_name: String, frame_size: Vector2i, frames: int) -> 
 	return sheet
 
 
+func draw_facing_west(canvas: CanvasItem, at: Vector2, frame: int, placeholder: Color) -> void:
+	canvas.draw_set_transform(at + Vector2(frame_size.x, 0), 0.0, Vector2(-1, 1))
+	draw(canvas, Vector2.ZERO, frame, placeholder)
+	canvas.draw_set_transform(Vector2.ZERO)
+
+
 func draw(canvas: CanvasItem, at: Vector2, frame: int, placeholder: Color) -> void:
 	var rect := Rect2(at, frame_size)
 	if texture == null:
