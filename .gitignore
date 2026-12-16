@@ -1,0 +1,10 @@
+.godot/
+.import/
+export/
+build/
+*.tmp
+.DS_Store
+.idea/
+.vscode/
+.claude/settings.local.json
+.claude/worktrees/
