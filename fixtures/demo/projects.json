@@ -1,0 +1,19 @@
+{
+  "projects": [
+    {
+      "id": "orchard",
+      "name": "orchard",
+      "repository": "/demo/orchard"
+    },
+    {
+      "id": "lighthouse",
+      "name": "lighthouse",
+      "repository": "/demo/lighthouse"
+    },
+    {
+      "id": "paper-boats",
+      "name": "paper-boats",
+      "repository": "/demo/paper-boats"
+    }
+  ]
+}

@@ -1,0 +1,145 @@
+{
+  "repository": "/demo/orchard",
+  "mainBranch": "main",
+  "worktrees": [
+    {
+      "path": "/demo/orchard",
+      "branch": "main",
+      "head": "0000000000000000000000000000000000000000",
+      "main": true,
+      "locked": true,
+      "folderMissing": false,
+      "origin": null,
+      "base": null,
+      "agents": [
+        {
+          "name": "claude",
+          "state": "working",
+          "stateSource": "claude-code",
+          "herdrState": null,
+          "sessions": [],
+          "activity": null
+        }
+      ],
+      "status": {
+        "uncommittedChanges": 0,
+        "upstream": null,
+        "mainBranch": null,
+        "base": null,
+        "merged": false,
+        "lastCommitAt": "2026-01-01T10:00:00Z",
+        "createdAt": null
+      },
+      "listeningPorts": null,
+      "desktop": null,
+      "build": null,
+      "devices": {
+        "android": null,
+        "ios": null
+      },
+      "pools": []
+    },
+    {
+      "path": "/demo/orchard-worktrees/rain-gauge",
+      "branch": "feature/rain-gauge",
+      "head": "0000000000000000000000000000000000000000",
+      "main": false,
+      "locked": true,
+      "folderMissing": false,
+      "origin": "taxilane",
+      "base": "main",
+      "agents": [
+        {
+          "name": "claude",
+          "state": "working",
+          "stateSource": "claude-code",
+          "herdrState": null,
+          "sessions": [],
+          "activity": null
+        }
+      ],
+      "status": {
+        "uncommittedChanges": 3,
+        "upstream": null,
+        "mainBranch": null,
+        "base": null,
+        "merged": false,
+        "lastCommitAt": "2026-01-01T10:00:00Z",
+        "createdAt": "2026-01-01T09:00:00Z"
+      },
+      "listeningPorts": null,
+      "desktop": null,
+      "build": null,
+      "devices": {
+        "android": null,
+        "ios": null
+      },
+      "pools": []
+    },
+    {
+      "path": "/demo/orchard-worktrees/bee-map",
+      "branch": "feature/bee-map",
+      "head": "0000000000000000000000000000000000000000",
+      "main": false,
+      "locked": true,
+      "folderMissing": false,
+      "origin": "taxilane",
+      "base": "main",
+      "agents": [
+        {
+          "name": "claude",
+          "state": "blocked",
+          "stateSource": "claude-code",
+          "herdrState": null,
+          "sessions": [],
+          "activity": null
+        }
+      ],
+      "status": {
+        "uncommittedChanges": 1,
+        "upstream": null,
+        "mainBranch": null,
+        "base": null,
+        "merged": false,
+        "lastCommitAt": "2026-01-01T10:00:00Z",
+        "createdAt": "2026-01-01T09:00:00Z"
+      },
+      "listeningPorts": null,
+      "desktop": null,
+      "build": null,
+      "devices": {
+        "android": null,
+        "ios": null
+      },
+      "pools": []
+    },
+    {
+      "path": "/demo/orchard-worktrees/seed-list",
+      "branch": "feature/seed-list",
+      "head": "0000000000000000000000000000000000000000",
+      "main": false,
+      "locked": false,
+      "folderMissing": false,
+      "origin": "taxilane",
+      "base": "main",
+      "agents": [],
+      "status": {
+        "uncommittedChanges": 4,
+        "upstream": null,
+        "mainBranch": null,
+        "base": null,
+        "merged": false,
+        "lastCommitAt": "2026-01-01T10:00:00Z",
+        "createdAt": "2026-01-01T09:00:00Z"
+      },
+      "listeningPorts": null,
+      "desktop": null,
+      "build": null,
+      "devices": {
+        "android": null,
+        "ios": null
+      },
+      "pools": []
+    }
+  ]
+}

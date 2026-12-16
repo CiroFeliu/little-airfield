@@ -1,0 +1,200 @@
+class_name Airfield
+extends Node2D
+
+const PlaneState := AirfieldView.PlaneState
+const Look := AirfieldView.Look
+const TILE := AirfieldLayout.TILE
+const TAXI_SPEED := 60.0
+const TAKE_OFF_SECONDS := 5.0
+const MECHANIC_SIZE := Vector2i(16, 32)
+const LABEL_SIZE := 8
+
+var view := AirfieldView.new()
+var layout := AirfieldLayout.build(view)
+var elapsed := 0.0
+
+var _sheets := {}
+var _plane_positions := {}
+var _take_offs := {}
+var _font: Font
+
+
+func _ready() -> void:
+	_font = ThemeDB.fallback_font
+	_sheets = {
+		"working": SpriteSheet.load_strip("mechanic_working", MECHANIC_SIZE, 4),
+		"waiting": SpriteSheet.load_strip("mechanic_waiting", MECHANIC_SIZE, 2),
+		"resting": SpriteSheet.load_strip("mechanic_resting", MECHANIC_SIZE, 2),
+		"plane_south": SpriteSheet.load_strip("plane_south", AirfieldLayout.PLANE_SIZE, 2),
+		"plane_open": SpriteSheet.load_strip("plane_south_open", AirfieldLayout.PLANE_SIZE, 1),
+		"plane_east": SpriteSheet.load_strip("plane_east", AirfieldLayout.PLANE_SIZE, 2),
+		"plane_shadow": SpriteSheet.load_strip("plane_shadow_east", AirfieldLayout.PLANE_SIZE, 1),
+		"hangar_open": SpriteSheet.load_strip("hangar_open", AirfieldLayout.HANGAR_SIZE, 1),
+		"hangar_closed": SpriteSheet.load_strip("hangar_closed", AirfieldLayout.HANGAR_SIZE, 1),
+		"tower": SpriteSheet.load_strip("tower", AirfieldLayout.TOWER_SIZE, 1),
+		"cone": SpriteSheet.load_strip("cone", Vector2i(16, 16), 1),
+		"tiles": SpriteSheet.load_strip("tiles", Vector2i(TILE, TILE), 8),
+	}
+
+
+func show_view(next: AirfieldView) -> void:
+	view = next
+	layout = AirfieldLayout.build(view)
+	for stand in view.all_stands():
+		if stand.plane == PlaneState.TAKING_OFF and not _take_offs.has(stand.key):
+			_take_offs[stand.key] = 0.0
+	queue_redraw()
+
+
+func airfield_size() -> Vector2i:
+	return layout.size
+
+
+func _process(delta: float) -> void:
+	elapsed += delta
+	for key in _take_offs.keys():
+		_take_offs[key] += delta
+	for stand in view.all_stands():
+		var target := _plane_target(stand)
+		if not _plane_positions.has(stand.key):
+			_plane_positions[stand.key] = target
+		else:
+			_plane_positions[stand.key] = (_plane_positions[stand.key] as Vector2).move_toward(target, TAXI_SPEED * delta)
+	queue_redraw()
+
+
+func _plane_target(stand: AirfieldView.StandView) -> Vector2:
+	match stand.plane:
+		PlaneState.ON_RUNWAY:
+			return Vector2(layout.runway_slots[view.runway.find(stand)])
+		PlaneState.HOLDING:
+			return Vector2(layout.holding[stand.holding_position])
+	return Vector2(_stand_origin(stand))
+
+
+func _stand_origin(stand: AirfieldView.StandView) -> Vector2i:
+	var origin: Vector2i = layout.stands.get(stand.key, Vector2i.ZERO)
+	if stand.is_main:
+		return origin
+	return origin + Vector2i((AirfieldLayout.STAND_SIZE.x - AirfieldLayout.PLANE_SIZE.x) / 2, 0)
+
+
+func _draw() -> void:
+	_draw_ground()
+	_draw_tower()
+	for index in view.hangars.size():
+		_draw_hangar(view.hangars[index], layout.hangars[index])
+	for stand in view.all_stands():
+		_draw_stand(stand)
+	for stand in view.all_stands():
+		_draw_plane(stand)
+	for stand in view.all_stands():
+		_draw_mechanics(stand)
+
+
+func _tile(index: int, at: Vector2i, placeholder: Color) -> void:
+	_sheets["tiles"].draw(self, Vector2(at), index, placeholder)
+
+
+func _draw_ground() -> void:
+	var cols := ceili(layout.size.x / float(TILE))
+	var rows := ceili(layout.size.y / float(TILE))
+	for row in rows:
+		for col in cols:
+			var at := Vector2i(col, row) * TILE
+			_tile(1 if (col * 7 + row * 3) % 11 == 0 else 0, at, Palette.GREEN)
+	var apron_top := AirfieldLayout.MARGIN + AirfieldLayout.HANGAR_SIZE.y
+	for row in range(apron_top / TILE, layout.taxiway.position.y / TILE):
+		for col in cols:
+			_tile(2, Vector2i(col, row) * TILE, Palette.SLATE)
+	for col in cols:
+		_tile(4, Vector2i(col * TILE, layout.taxiway.position.y), Palette.DARK)
+		_tile(4, Vector2i(col * TILE, layout.taxiway.position.y + TILE), Palette.DARK)
+		_tile(7, Vector2i(col * TILE, layout.runway.position.y), Palette.DARK)
+		_tile(6, Vector2i(col * TILE, layout.runway.position.y + TILE), Palette.DARK)
+		_tile(7, Vector2i(col * TILE, layout.runway.position.y + TILE * 2), Palette.DARK)
+
+
+func _draw_tower() -> void:
+	_sheets["tower"].draw(self, Vector2(layout.tower.position), 0, Palette.STEEL)
+	if view.tower_sign != "":
+		_label(view.tower_sign, Vector2(layout.tower.end.x + 4, layout.tower.position.y + 12), Palette.RED)
+
+
+func _draw_hangar(hangar: AirfieldView.HangarView, rect: Rect2i) -> void:
+	var sheet: SpriteSheet = _sheets["hangar_closed" if hangar.closed else "hangar_open"]
+	sheet.draw(self, Vector2(rect.position), 0, Palette.RED if hangar.closed else Palette.STEEL)
+	_label(hangar.name, Vector2(rect.position.x, rect.position.y + 10), Palette.WHITE)
+	if hangar.closed:
+		_label(hangar.reason, Vector2(rect.position.x, rect.end.y + 10), Palette.SAND)
+
+
+func _draw_stand(stand: AirfieldView.StandView) -> void:
+	if stand.is_main:
+		return
+	var origin: Vector2i = layout.stands[stand.key]
+	_tile(3, origin + Vector2i(TILE, 0), Palette.SAND)
+	_tile(3, origin + Vector2i(TILE * 2, 0), Palette.SAND)
+	_label(stand.label, Vector2(origin.x, origin.y + AirfieldLayout.STAND_SIZE.y - 4), Palette.WHITE)
+	if stand.warning:
+		_sheets["cone"].draw(self, Vector2(origin + Vector2i(0, 16)), 0, Palette.ORANGE)
+
+
+func _draw_plane(stand: AirfieldView.StandView) -> void:
+	if stand.plane == PlaneState.DEPARTED:
+		return
+	var at: Vector2 = _plane_positions.get(stand.key, Vector2(_plane_target(stand)))
+	if stand.plane == PlaneState.TAKING_OFF:
+		_draw_take_off(stand)
+		return
+	var spinning := int(elapsed * 12.0) % 2
+	var at_stand := at.is_equal_approx(Vector2(_stand_origin(stand)))
+	if not at_stand:
+		_sheets["plane_east"].draw(self, at, spinning, Palette.WHITE)
+	elif stand.plane == PlaneState.PANELS_OPEN:
+		_sheets["plane_open"].draw(self, at, 0, Palette.SAND)
+	else:
+		_sheets["plane_south"].draw(self, at, 0, Palette.WHITE)
+
+
+func _draw_take_off(stand: AirfieldView.StandView) -> void:
+	var t: float = _take_offs.get(stand.key, TAKE_OFF_SECONDS)
+	if t >= TAKE_OFF_SECONDS:
+		return
+	var progress := t / TAKE_OFF_SECONDS
+	var start := Vector2(float(AirfieldLayout.MARGIN), layout.runway.position.y + (AirfieldLayout.RUNWAY_HEIGHT - AirfieldLayout.PLANE_SIZE.y) / 2.0)
+	var run := progress * progress * (layout.size.x + AirfieldLayout.PLANE_SIZE.x)
+	var lift := maxf(0.0, progress - 0.4) * 60.0
+	var shadow := Vector2(start.x + run, start.y).round()
+	var plane := Vector2(start.x + run, start.y - lift).round()
+	_sheets["plane_shadow"].draw(self, shadow, 0, Color(Palette.INK, 0.5))
+	_sheets["plane_east"].draw(self, plane, int(elapsed * 16.0) % 2, Palette.WHITE)
+
+
+func _draw_mechanics(stand: AirfieldView.StandView) -> void:
+	var origin := Vector2(_stand_origin(stand))
+	var base := origin + Vector2(0, AirfieldLayout.PLANE_SIZE.y - 8)
+	if stand.is_main:
+		base = origin + Vector2(AirfieldLayout.PLANE_SIZE.x, 0)
+	for index in stand.mechanics.size():
+		var at := (base + Vector2(index * MECHANIC_SIZE.x, 0)).round()
+		_draw_mechanic(stand.mechanics[index], at, index)
+
+
+func _draw_mechanic(look: Look, at: Vector2, offset: int) -> void:
+	match look:
+		Look.WORKING:
+			var frame := int(elapsed * 8.0 + offset) % 4
+			_sheets["working"].draw(self, at + Vector2(0, -1 if frame % 2 == 0 else 0), frame, Palette.BLUE)
+		Look.WAITING:
+			var frame := int(elapsed * 4.0 + offset) % 2
+			_sheets["waiting"].draw(self, at + Vector2(0, -2 if frame == 0 else 0), frame, Palette.ORANGE)
+		Look.RESTING:
+			var frame := int(elapsed * 0.8 + offset) % 2
+			_sheets["resting"].draw(self, at, frame, Palette.STEEL)
+
+
+func _label(text: String, at: Vector2, color: Color) -> void:
+	if text == "":
+		return
+	draw_string(_font, at.round(), text, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, color)

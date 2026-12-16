@@ -25,8 +25,8 @@
 
 ## 4. Scene (feature/poc)
 
-- [ ] 4.1 Write `StandMapper` and `AirfieldView`; verify a test per scenario of the `airfield-scene` requirements on states, open panels, holding order, take-off and feed problems
-- [ ] 4.2 Write the layout and integer scale; verify tests for scale choice at three window sizes and for hangar order
+- [x] 4.1 Write `StandMapper` and `AirfieldView`; verify a test per scenario of the `airfield-scene` requirements on states, open panels, holding order, take-off and feed problems
+- [x] 4.2 Write the layout and integer scale; verify tests for scale choice at three window sizes and for hangar order
 - [ ] 4.3 Draw the scene from the view with placeholder rectangles, then with the art once merged; verify in a demo capture
 - [ ] 4.4 Write the demo feed and `fixtures/demo/timeline.json` covering every state of the `demo-mode` spec; verify a test that walks the timeline through the mapper and finds every state within 60 seconds
 - [ ] 4.5 Add `--demo`, `--capture` and `--capture-after`; verify a capture is written and that `--capture` without `--demo` exits with 2

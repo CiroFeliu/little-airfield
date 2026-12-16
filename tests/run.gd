@@ -10,6 +10,9 @@ func _initialize() -> void:
 	var failed: Array[String] = []
 	for file in files:
 		var script: GDScript = load(file)
+		if script == null or not script.can_instantiate():
+			failed.append("%s: does not load" % file.get_file())
+			continue
 		for method in script.get_script_method_list():
 			var method_name: String = method["name"]
 			if not method_name.begins_with("test_"):
