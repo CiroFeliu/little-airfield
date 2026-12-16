@@ -14,6 +14,9 @@ const SHEETS := {
 	"tower.png": [Vector2i(32, 64), 1],
 	"cone.png": [Vector2i(16, 16), 1],
 	"tiles.png": [Vector2i(16, 16), 8],
+	"shed.png": [Vector2i(32, 32), 1],
+	"tail.png": [Vector2i(16, 16), 1],
+	"toolbox.png": [Vector2i(16, 16), 1],
 }
 const SWEETIE_16 := [
 	"1a1c2c", "5d275d", "b13e53", "ef7d57", "ffcd75", "a7f070", "38b764", "257179",

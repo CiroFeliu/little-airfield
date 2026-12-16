@@ -7,6 +7,7 @@ Every image under `art/` is drawn for Little Airfield by `tools/draw_sprites.gd`
 - `art/mechanic_working.png`, `art/mechanic_waiting.png`, `art/mechanic_resting.png`
 - `art/plane_south.png`, `art/plane_south_open.png`, `art/plane_east.png`, `art/plane_shadow_east.png`
 - `art/hangar_open.png`, `art/hangar_closed.png`, `art/tower.png`, `art/cone.png`
+- `art/shed.png`, `art/tail.png`, `art/toolbox.png`
 - `art/tiles.png`
 
 To draw them again, and to look at them in a window at scale 1 or 3:

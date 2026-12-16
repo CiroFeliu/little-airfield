@@ -85,6 +85,9 @@ func _initialize() -> void:
 	_write("tower", [_tower()])
 	_write("cone", [_cone()])
 	_write("tiles", _tiles())
+	_write("shed", [_shed()])
+	_write("tail", [_tail()])
+	_write("toolbox", [_toolbox()])
 	quit(1 if _failed else 0)
 
 
@@ -335,6 +338,60 @@ func _cone() -> RefCounted:
 		var colour := "c" if y in [5, 6, 9, 10] else "2"
 		canvas.rect(8 - half, y, half * 2, 1, colour)
 	canvas.put(7, 3, "c")
+	canvas.outline()
+	return canvas
+
+
+func _shed() -> RefCounted:
+	var canvas := Canvas.new(32, 32)
+	canvas.rect(1, 1, 30, 10, "8")
+	for x in range(3, 30, 4):
+		canvas.rect(x, 2, 1, 8, "f")
+	canvas.rect(1, 1, 30, 1, "9")
+	canvas.rect(1, 10, 30, 1, "f")
+	canvas.rect(1, 11, 30, 20, "d")
+	canvas.rect(1, 11, 1, 20, "c")
+	canvas.rect(30, 11, 1, 20, "e")
+	canvas.rect(1, 11, 30, 1, "e")
+	canvas.rect(9, 16, 14, 15, "e")
+	canvas.rect(9, 16, 14, 1, "f")
+	canvas.rect(15, 16, 2, 15, "f")
+	canvas.rect(11, 19, 3, 2, "a")
+	canvas.rect(18, 19, 3, 2, "a")
+	canvas.rect(11, 19, 3, 1, "b")
+	canvas.rect(18, 19, 3, 1, "b")
+	canvas.put(4, 14, "4")
+	canvas.outline()
+	return canvas
+
+
+func _tail() -> RefCounted:
+	var canvas := Canvas.new(16, 16)
+	canvas.rect(2, 11, 12, 2, "d")
+	canvas.rect(2, 11, 12, 1, "c")
+	canvas.rect(7, 2, 2, 13, "c")
+	canvas.rect(8, 2, 1, 13, "d")
+	canvas.rect(7, 2, 2, 2, "2")
+	canvas.rect(6, 13, 4, 2, "c")
+	canvas.rect(6, 14, 4, 1, "d")
+	canvas.outline("f")
+	return canvas
+
+
+func _toolbox() -> RefCounted:
+	var canvas := Canvas.new(16, 16)
+	canvas.rect(2, 3, 12, 3, "1")
+	canvas.rect(2, 3, 12, 1, "2")
+	canvas.rect(2, 8, 12, 6, "2")
+	canvas.rect(2, 8, 12, 1, "c")
+	canvas.rect(2, 13, 12, 1, "1")
+	canvas.rect(3, 6, 10, 2, "f")
+	canvas.rect(5, 5, 1, 3, "d")
+	canvas.put(4, 5, "d")
+	canvas.put(6, 5, "d")
+	canvas.rect(9, 4, 1, 4, "e")
+	canvas.rect(10, 4, 2, 1, "4")
+	canvas.rect(6, 10, 4, 1, "1")
 	canvas.outline()
 	return canvas
 
