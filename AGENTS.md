@@ -47,6 +47,8 @@ The exact commands are written in the README as soon as they exist and have been
 - Scenes and resources stay in their text formats (`.tscn`, `.tres`), in small scenes, so that two changes rarely touch the same file.
 - A new worktree has no `.godot/` cache: import the project once before running it or its tests.
 
+**Parallel work.** The owner gives standing permission to split work across agents whenever it pays off: independent batches, art next to code, a spike next to the main line. The agent doesn't ask first; it decides, says so in one line, and opens each writing agent in its own worktree and session with Taxilane. Read-only research can go to subagents. It isn't worth it for small changes or for two agents on the same files.
+
 **Where things are written down.** Decisions about the whole project go in this file, those of one change in its OpenSpec design, how to run and test in the README, and the origin of assets in `CREDITS.md`. Nothing goes in an agent's own memory.
 
 ## Decisions
