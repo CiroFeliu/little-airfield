@@ -6,6 +6,7 @@ const FPS_FOCUSED := 15
 const FPS_IN_BACKGROUND := 6
 
 var _airfield: Airfield
+var _controls: AirfieldControls
 var _previous := PreviousReadings.new()
 var _opener: WorktreeOpener
 
@@ -13,8 +14,8 @@ var _opener: WorktreeOpener
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Palette.INK)
 	Engine.max_fps = FPS_FOCUSED
-	get_window().focus_entered.connect(func() -> void: Engine.max_fps = FPS_FOCUSED)
-	get_window().focus_exited.connect(func() -> void: Engine.max_fps = FPS_IN_BACKGROUND)
+	get_window().focus_entered.connect(_on_focus.bind(true))
+	get_window().focus_exited.connect(_on_focus.bind(false))
 	var options := LaunchOptions.parse(OS.get_cmdline_user_args())
 	if options.error != "":
 		printerr(options.error)
@@ -23,6 +24,9 @@ func _ready() -> void:
 	_fit_window_to_screen()
 	_airfield = Airfield.new()
 	add_child(_airfield)
+	_controls = AirfieldControls.new(_airfield)
+	_controls.focused = get_window().has_focus()
+	add_child(_controls)
 	get_viewport().size_changed.connect(_fit)
 	if options.demo:
 		var feed := DemoFeed.new()
@@ -64,11 +68,13 @@ func _on_round(model: AirfieldModel) -> void:
 
 
 func _fit() -> void:
-	var window := get_viewport().get_visible_rect().size
-	var size := _airfield.airfield_size()
-	var scale_factor := AirfieldLayout.scale_for(size, Vector2i(window), DisplayServer.screen_get_scale())
-	_airfield.scale = Vector2.ONE * scale_factor
-	_airfield.position = ((window - Vector2(size * scale_factor)) / 2.0).floor().max(Vector2.ZERO)
+	_controls.place(get_viewport().get_visible_rect().size, DisplayServer.screen_get_scale())
+
+
+func _on_focus(focused: bool) -> void:
+	Engine.max_fps = FPS_FOCUSED if focused else FPS_IN_BACKGROUND
+	if _controls != null:
+		_controls.focused = focused
 
 
 func _fit_window_to_screen() -> void:

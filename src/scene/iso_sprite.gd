@@ -45,6 +45,7 @@ static func named(sprite_name: String) -> IsoSprite:
 
 
 var _image: Image
+var _drawn := Rect2i()
 
 
 func opaque_at(top_left_at: Vector2, point: Vector2, frame: int, mirrored: bool) -> bool:
@@ -73,6 +74,23 @@ func top_left(ground: Vector2) -> Vector2:
 
 func screen_rect(ground: Vector2) -> Rect2:
 	return Rect2(top_left(ground), frame_size)
+
+
+func drawn_rect(ground: Vector2, mirrored: bool) -> Rect2:
+	if texture == null:
+		return screen_rect(ground)
+	if not _drawn.has_area():
+		_drawn = _used_by_any_frame()
+	var left := frame_size.x - _drawn.end.x if mirrored else _drawn.position.x
+	return Rect2(top_left(ground) + Vector2(left, _drawn.position.y), _drawn.size)
+
+
+func _used_by_any_frame() -> Rect2i:
+	var image := texture.get_image()
+	var used := image.get_region(Rect2i(Vector2i.ZERO, frame_size)).get_used_rect()
+	for frame in range(1, frames):
+		used = used.merge(image.get_region(Rect2i(Vector2i(frame * frame_size.x, 0), frame_size)).get_used_rect())
+	return used
 
 
 func draw(canvas: CanvasItem, ground: Vector2, frame: int, placeholder: Color, mirrored: bool = false) -> void:

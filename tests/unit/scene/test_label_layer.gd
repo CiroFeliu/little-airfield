@@ -61,6 +61,38 @@ func test_an_endless_error_stays_small() -> void:
 	layer.free()
 
 
+func test_a_thing_larger_than_the_window_is_named_at_the_top_of_what_shows() -> void:
+	var anchor := Rect2(-900, -200, 1100, 1400)
+	var rect := Rect2(LabelLayer.place(anchor, SIZE, WINDOW, PIXEL), SIZE)
+	assert_eq(rect.position, Vector2(40, LabelLayer.MARGIN * PIXEL))
+
+
+func test_the_notice_moves_up_when_another_tag_is_in_its_corner() -> void:
+	var layer := _layer([
+		{"lines": ["taxilane not found"], "anchor": Rect2(60, 900, 0, 0), "ink": Palette.RED},
+		{"lines": ["could not open"], "ink": Palette.INK},
+	] as Array[Dictionary], 1.0)
+	var tags := layer.tags()
+	assert_false(tags[0]["rect"].intersects(tags[1]["rect"]))
+	for tag in tags:
+		assert_true(Rect2(Vector2.ZERO, WINDOW).encloses(tag["rect"]), str(tag["rect"]))
+	layer.free()
+
+
+func test_the_notice_stays_clear_of_the_sign_and_of_the_hovered_name() -> void:
+	var layer := _layer([
+		{"lines": ["taxilane not found"], "anchor": Rect2(100, 482, 0, 0), "ink": Palette.RED},
+		{"lines": ["feature/rain-gauge"], "anchor": Rect2(100, 522, 0, 0), "ink": Palette.INK},
+		{"lines": ["could not open ".repeat(20)], "ink": Palette.INK},
+	] as Array[Dictionary], 1.0)
+	var tags := layer.tags()
+	assert_eq(tags.size(), 3)
+	for other in 2:
+		assert_false(tags[other]["rect"].intersects(tags[2]["rect"]), "%s covers %s" % [tags[2]["rect"], tags[other]["rect"]])
+	assert_true(Rect2(Vector2.ZERO, WINDOW).encloses(tags[2]["rect"]))
+	layer.free()
+
+
 func test_a_tag_goes_below_when_there_is_no_room_above() -> void:
 	var anchor := Rect2(300, 10, 60, 60)
 	assert_true(LabelLayer.place(anchor, SIZE, WINDOW, PIXEL).y >= anchor.end.y)

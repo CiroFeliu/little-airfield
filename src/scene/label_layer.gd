@@ -50,8 +50,19 @@ func tags() -> Array[Dictionary]:
 		if label.has("anchor"):
 			var anchor: Rect2 = label["anchor"]
 			at = place(Rect2(_origin + anchor.position * _scale, anchor.size * _scale), size, _window, _pixel)
+		else:
+			at.y = maxf(margin, _clear_of(tags, Rect2(at, size)))
 		tags.append({"rect": Rect2(at, size), "lines": lines, "ink": label["ink"]})
 	return tags
+
+
+func _clear_of(tags: Array[Dictionary], rect: Rect2) -> float:
+	var from_the_bottom := tags.duplicate()
+	from_the_bottom.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["rect"].end.y > b["rect"].end.y)
+	for other: Dictionary in from_the_bottom:
+		if other["rect"].intersects(rect):
+			rect.position.y = other["rect"].position.y - rect.size.y - GAP * _pixel
+	return rect.position.y
 
 
 func size_of(lines: Array[String]) -> Vector2:
@@ -63,9 +74,12 @@ func size_of(lines: Array[String]) -> Vector2:
 
 
 static func place(anchor: Rect2, size: Vector2, window: Vector2, pixel: int) -> Vector2:
-	var at := Vector2(anchor.get_center().x - size.x / 2.0, anchor.position.y - size.y - GAP * pixel)
+	var seen_from := clampf(anchor.position.x, 0.0, window.x)
+	var seen_to := clampf(anchor.end.x, 0.0, window.x)
+	var at := Vector2((seen_from + seen_to - size.x) / 2.0, anchor.position.y - size.y - GAP * pixel)
 	if at.y < MARGIN * pixel:
-		at.y = anchor.end.y + GAP * pixel
+		var below := anchor.end.y + GAP * pixel
+		at.y = below if below + size.y + MARGIN * pixel <= window.y else 0.0
 	var nearest := Vector2.ONE * MARGIN * pixel
 	return at.min(window - size - nearest).max(nearest).round()
 

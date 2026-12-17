@@ -124,8 +124,16 @@ func airfield_size() -> Vector2i:
 	return _size
 
 
+func ground_origin() -> Vector2:
+	return _screen(Vector2.ZERO)
+
+
 func ground_paints() -> int:
 	return _ground.paints
+
+
+func tags() -> Array[Dictionary]:
+	return _label_layer.tags()
 
 
 func labels() -> Array[Dictionary]:
@@ -172,18 +180,16 @@ static func heading_of(step: Vector2) -> String:
 	return "south" if step.y > 0.0 else "north"
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	var motion := event as InputEventMouseMotion
-	if motion != null:
-		_hovered = to_local(motion.position)
-		return
-	var click := event as InputEventMouseButton
-	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
-		return
-	var key := pick(_hits(), to_local(click.position))
-	if key != "":
-		worktree_clicked.emit(key)
-		get_viewport().set_input_as_handled()
+func hover_at(point: Vector2) -> void:
+	_hovered = point
+
+
+func open_at(point: Vector2) -> bool:
+	var key := pick(_hits(), to_local(point))
+	if key == "":
+		return false
+	worktree_clicked.emit(key)
+	return true
 
 
 func _hits() -> Array[Dictionary]:
@@ -220,8 +226,13 @@ func _process(delta: float) -> void:
 func _show_frame() -> void:
 	_show_dynamic()
 	if is_inside_tree():
-		_ground.refresh(hash([_plan, _offset]), get_global_transform(), Vector2i(get_viewport_rect().size))
+		_ground.refresh(hash([_plan, _offset]), _seen_area())
 	_show_labels()
+
+
+func _seen_area() -> Rect2:
+	var seen := get_global_transform().affine_inverse() * get_viewport_rect()
+	return seen.merge(Rect2(Vector2.ZERO, Vector2(_size)))
 
 
 func _resting_heading(stand: AirfieldView.StandView) -> String:
@@ -376,11 +387,14 @@ func _collect_stands() -> void:
 
 
 func _label_hovered() -> void:
+	if _hovered == NOWHERE:
+		return
+	var hovered := to_local(_hovered)
 	for index in range(_info_nodes.size() - 1, -1, -1):
 		var node := _info_nodes[index]
-		if not node.rests_under(_hovered):
+		if not node.rests_under(hovered):
 			continue
-		_pending_labels.append({"lines": node.lines, "anchor": node.screen_rect(), "ink": Palette.INK})
+		_pending_labels.append({"lines": node.lines, "anchor": node.drawn_rect(), "ink": Palette.INK})
 		return
 
 
