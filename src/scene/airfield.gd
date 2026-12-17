@@ -472,12 +472,14 @@ func _collect_buildings() -> void:
 func _collect_hangar(hangar: AirfieldView.HangarView, rect: Rect2i) -> void:
 	var centre := _centre(rect)
 	var lines: Array[String] = [hangar.name]
-	if hangar.closed and hangar.reason != "":
+	if hangar.reason != "":
 		lines.append(hangar.reason)
 	_add("hangar_closed" if hangar.closed else "hangar_open", centre, 0, false, "", 0.0, false, lines)
 	_things[-1]["text"] = hangar.name
 	if hangar.closed:
 		return
+	if hangar.stale:
+		_add("cone", Vector2(rect.end.x + 4, rect.end.y + 4))
 	for index in mini(hangar.stored, TAIL_SLOTS.size()):
 		_add("tail", Vector2(rect.position.x + TAIL_SLOTS[index], rect.end.y - 10))
 

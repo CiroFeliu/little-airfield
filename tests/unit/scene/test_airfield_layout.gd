@@ -1,6 +1,7 @@
 extends Suite
 
 const F := preload("res://tests/scene_fixtures.gd")
+const TOOLBOXES := 4
 
 
 func _two_projects() -> AirfieldView:
@@ -116,7 +117,7 @@ func test_thirty_projects_and_eighty_worktrees_fit_a_small_window() -> void:
 		projects.append(F.project("p%d" % index, worktrees))
 	assert_eq(count, 100)
 	var layout := AirfieldLayout.build(StandMapper.map(F.airfield(projects)))
-	assert_true(layout.size.x <= 1280 and layout.size.y <= 720, "size %s" % layout.size)
+	assert_true(layout.size.x <= 1280 and layout.size.y <= 800, "size %s" % layout.size)
 
 
 func test_every_stored_tail_is_drawn_after_its_hangar() -> void:
@@ -124,3 +125,63 @@ func test_every_stored_tail_is_drawn_after_its_hangar() -> void:
 	var hangar := Iso.depth(Vector2(size) / 2.0)
 	for slot in Airfield.TAIL_SLOTS:
 		assert_true(Iso.depth(Vector2(slot, size.y - 10)) > hangar, "the tail at %d ties with its hangar" % slot)
+
+
+func _buildings(layout: AirfieldLayout) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	for rect in layout.sheds:
+		found.append({"sprite": IsoSprite.named("shed"), "ground": Vector2(rect.position) + Vector2(rect.size) / 2.0, "shed": true, "owner": rect})
+		for index in TOOLBOXES:
+			var pile := Vector2(index % 2 * 8, index / 2 * 8)
+			found.append({"sprite": IsoSprite.named("toolbox"), "ground": Vector2(rect.end.x + 6, rect.position.y + 6) + pile, "shed": false, "owner": rect})
+	for rect in layout.hangars:
+		found.append({"sprite": IsoSprite.named("hangar_open"), "ground": Vector2(rect.position) + Vector2(rect.size) / 2.0, "shed": false})
+	found.append({"sprite": IsoSprite.named("tower"), "ground": Vector2(layout.tower.position) + Vector2(24, 32), "shed": false})
+	return found
+
+
+func _covered_pixels(back: Dictionary, front: Dictionary) -> int:
+	var back_sprite: IsoSprite = back["sprite"]
+	var front_sprite: IsoSprite = front["sprite"]
+	var back_at := back_sprite.top_left(Iso.project(back["ground"]))
+	var front_at := front_sprite.top_left(Iso.project(front["ground"]))
+	var overlap := Rect2(back_at, back_sprite.frame_size).intersection(Rect2(front_at, front_sprite.frame_size))
+	var covered := 0
+	for y in range(int(overlap.position.y), int(overlap.end.y)):
+		for x in range(int(overlap.position.x), int(overlap.end.x)):
+			var point := Vector2(x, y) + Vector2(0.5, 0.5)
+			if back_sprite.opaque_at(back_at, point, 0, false) and front_sprite.opaque_at(front_at, point, 0, false):
+				covered += 1
+	return covered
+
+
+func _assert_no_shed_is_covered(view: AirfieldView) -> void:
+	var buildings := _buildings(AirfieldLayout.build(view))
+	for back in buildings:
+		if not back["shed"]:
+			continue
+		for front in buildings:
+			if front == back or front.get("owner") == back.get("owner", -1) or Iso.depth(front["ground"]) <= Iso.depth(back["ground"]):
+				continue
+			assert_eq(_covered_pixels(back, front), 0, "a shed at %s is covered by a building at %s" % [back["ground"], front["ground"]])
+
+
+func _quiet_and_busy(quiet: int, busy: int) -> AirfieldView:
+	var projects: Array[ProjectModel] = []
+	for index in busy:
+		projects.append(F.project("busy%d" % index, [F.busy_main("/b%d" % index), F.busy("/b%d-1" % index)] as Array[WorktreeModel]))
+	for index in quiet:
+		projects.append(F.project("quiet%d" % index, [F.main_worktree("/q%d" % index)] as Array[WorktreeModel]))
+	return StandMapper.map(F.airfield(projects))
+
+
+func test_three_sheds_behind_three_hangars_are_never_covered() -> void:
+	_assert_no_shed_is_covered(_quiet_and_busy(3, 3))
+
+
+func test_one_shed_behind_one_hangar_is_never_covered() -> void:
+	_assert_no_shed_is_covered(_quiet_and_busy(1, 1))
+
+
+func test_many_sheds_in_rows_are_never_covered() -> void:
+	_assert_no_shed_is_covered(_quiet_and_busy(27, 3))

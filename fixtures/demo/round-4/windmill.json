@@ -1,0 +1,34 @@
+{
+  "repository": "/demo/windmill",
+  "mainBranch": "main",
+  "worktrees": [
+    {
+      "path": "/demo/windmill",
+      "branch": "main",
+      "head": "0000000000000000000000000000000000000000",
+      "main": true,
+      "locked": false,
+      "folderMissing": false,
+      "origin": null,
+      "base": null,
+      "agents": [],
+      "status": {
+        "uncommittedChanges": 1,
+        "upstream": null,
+        "mainBranch": null,
+        "base": null,
+        "merged": false,
+        "lastCommitAt": "2026-01-01T10:00:00Z",
+        "createdAt": null
+      },
+      "listeningPorts": null,
+      "desktop": null,
+      "build": null,
+      "devices": {
+        "android": null,
+        "ios": null
+      },
+      "pools": []
+    }
+  ]
+}

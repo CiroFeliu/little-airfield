@@ -1,0 +1,370 @@
+{
+  "repository": "/demo/lighthouse",
+  "mainBranch": "main",
+  "worktrees": [
+    {
+      "path": "/demo/lighthouse",
+      "branch": "main",
+      "head": "0000000000000000000000000000000000000000",
+      "main": true,
+      "locked": true,
+      "folderMissing": false,
+      "origin": null,
+      "base": null,
+      "agents": [
+        {
+          "name": "claude",
+          "state": "working",
+          "stateSource": "claude-code",
+          "herdrState": null,
+          "sessions": [],
+          "activity": null
+        }
+      ],
+      "status": {
+        "uncommittedChanges": 0,
+        "upstream": null,
+        "mainBranch": null,
+        "base": null,
+        "merged": false,
+        "lastCommitAt": "2026-01-01T10:00:00Z",
+        "createdAt": null
+      },
+      "listeningPorts": null,
+      "desktop": null,
+      "build": null,
+      "devices": {
+        "android": null,
+        "ios": null
+      },
+      "pools": []
+    },
+    {
+      "path": "/demo/lighthouse-worktrees/fog-horn",
+      "branch": "feature/fog-horn",
+      "head": "0000000000000000000000000000000000000000",
+      "main": false,
+      "locked": true,
+      "folderMissing": false,
+      "origin": "taxilane",
+      "base": "main",
+      "agents": [
+        {
+          "name": "claude",
+          "state": "idle",
+          "stateSource": "claude-code",
+          "herdrState": null,
+          "sessions": [],
+          "activity": null
+        }
+      ],
+      "status": {
+        "uncommittedChanges": 0,
+        "upstream": null,
+        "mainBranch": null,
+        "base": null,
+        "merged": false,
+        "lastCommitAt": "2026-01-01T10:00:00Z",
+        "createdAt": "2026-01-01T09:00:00Z"
+      },
+      "listeningPorts": null,
+      "desktop": null,
+      "build": {
+        "running": 0,
+        "waiting": 1
+      },
+      "devices": {
+        "android": null,
+        "ios": null
+      },
+      "pools": []
+    },
+    {
+      "path": "/demo/lighthouse-worktrees/lens",
+      "branch": "feature/lens",
+      "head": "0000000000000000000000000000000000000000",
+      "main": false,
+      "locked": true,
+      "folderMissing": false,
+      "origin": "taxilane",
+      "base": "main",
+      "agents": [
+        {
+          "name": "claude",
+          "state": "blocked",
+          "stateSource": "claude-code",
+          "herdrState": null,
+          "sessions": [],
+          "activity": null
+        }
+      ],
+      "status": {
+        "uncommittedChanges": 0,
+        "upstream": null,
+        "mainBranch": null,
+        "base": null,
+        "merged": false,
+        "lastCommitAt": "2026-01-01T10:00:00Z",
+        "createdAt": "2026-01-01T09:00:00Z"
+      },
+      "listeningPorts": null,
+      "desktop": null,
+      "build": {
+        "running": 1,
+        "waiting": null
+      },
+      "devices": {
+        "android": null,
+        "ios": null
+      },
+      "pools": []
+    },
+    {
+      "path": "/demo/lighthouse-worktrees/stairs",
+      "branch": "fix/stairs",
+      "head": "0000000000000000000000000000000000000000",
+      "main": false,
+      "locked": false,
+      "folderMissing": false,
+      "origin": "taxilane",
+      "base": "main",
+      "agents": [],
+      "status": {
+        "uncommittedChanges": 0,
+        "upstream": null,
+        "mainBranch": null,
+        "base": null,
+        "merged": false,
+        "lastCommitAt": "2026-01-01T10:00:00Z",
+        "createdAt": "2026-01-01T09:00:00Z"
+      },
+      "listeningPorts": null,
+      "desktop": null,
+      "build": {
+        "running": 0,
+        "waiting": 2
+      },
+      "devices": {
+        "android": null,
+        "ios": null
+      },
+      "pools": []
+    },
+    {
+      "path": "/demo/lighthouse-worktrees/old-keeper",
+      "branch": "feature/old-keeper",
+      "head": "0000000000000000000000000000000000000000",
+      "main": false,
+      "locked": false,
+      "folderMissing": false,
+      "origin": "taxilane",
+      "base": "main",
+      "agents": [],
+      "status": {
+        "uncommittedChanges": 0,
+        "upstream": null,
+        "mainBranch": null,
+        "base": null,
+        "merged": true,
+        "lastCommitAt": "2026-01-01T10:00:00Z",
+        "createdAt": "2026-01-01T09:00:00Z"
+      },
+      "listeningPorts": null,
+      "desktop": null,
+      "build": null,
+      "devices": {
+        "android": null,
+        "ios": null
+      },
+      "pools": []
+    },
+    {
+      "path": "/demo/lighthouse-worktrees/attic",
+      "branch": "feature/attic",
+      "head": "0000000000000000000000000000000000000000",
+      "main": false,
+      "locked": false,
+      "folderMissing": true,
+      "origin": "taxilane",
+      "base": "main",
+      "agents": [],
+      "status": null,
+      "listeningPorts": null,
+      "desktop": null,
+      "build": null,
+      "devices": {
+        "android": null,
+        "ios": null
+      },
+      "pools": []
+    },
+    {
+      "path": "/demo/lighthouse-worktrees/shutters",
+      "branch": "feature/shutters",
+      "head": "0000000000000000000000000000000000000000",
+      "main": false,
+      "locked": false,
+      "folderMissing": false,
+      "origin": "taxilane",
+      "base": "main",
+      "agents": [],
+      "status": {
+        "uncommittedChanges": 2,
+        "upstream": null,
+        "mainBranch": null,
+        "base": null,
+        "merged": false,
+        "lastCommitAt": "2026-01-01T10:00:00Z",
+        "createdAt": "2026-01-01T09:00:00Z"
+      },
+      "listeningPorts": null,
+      "desktop": null,
+      "build": null,
+      "devices": {
+        "android": null,
+        "ios": null
+      },
+      "pools": []
+    },
+    {
+      "path": "/demo/lighthouse-worktrees/steps",
+      "branch": "fix/steps",
+      "head": "0000000000000000000000000000000000000000",
+      "main": false,
+      "locked": false,
+      "folderMissing": false,
+      "origin": "taxilane",
+      "base": "main",
+      "agents": [],
+      "status": {
+        "uncommittedChanges": 1,
+        "upstream": null,
+        "mainBranch": null,
+        "base": null,
+        "merged": false,
+        "lastCommitAt": "2026-01-01T10:00:00Z",
+        "createdAt": "2026-01-01T09:00:00Z"
+      },
+      "listeningPorts": null,
+      "desktop": null,
+      "build": null,
+      "devices": {
+        "android": null,
+        "ios": null
+      },
+      "pools": []
+    },
+    {
+      "path": "/demo/lighthouse-worktrees/beacon",
+      "branch": "feature/beacon",
+      "head": "0000000000000000000000000000000000000000",
+      "main": false,
+      "locked": false,
+      "folderMissing": false,
+      "origin": "taxilane",
+      "base": "main",
+      "agents": [],
+      "status": {
+        "uncommittedChanges": 0,
+        "upstream": null,
+        "mainBranch": null,
+        "base": null,
+        "merged": false,
+        "lastCommitAt": "2026-01-01T10:00:00Z",
+        "createdAt": "2026-01-01T09:00:00Z"
+      },
+      "listeningPorts": null,
+      "desktop": null,
+      "build": null,
+      "devices": {
+        "android": null,
+        "ios": null
+      },
+      "pools": []
+    },
+    {
+      "path": "/demo/lighthouse-worktrees/logbook",
+      "branch": "feature/logbook",
+      "head": "0000000000000000000000000000000000000000",
+      "main": false,
+      "locked": false,
+      "folderMissing": false,
+      "origin": "taxilane",
+      "base": "main",
+      "agents": [],
+      "status": {
+        "uncommittedChanges": 0,
+        "upstream": null,
+        "mainBranch": null,
+        "base": null,
+        "merged": false,
+        "lastCommitAt": "2026-01-01T10:00:00Z",
+        "createdAt": "2026-01-01T09:00:00Z"
+      },
+      "listeningPorts": null,
+      "desktop": null,
+      "build": null,
+      "devices": {
+        "android": null,
+        "ios": null
+      },
+      "pools": []
+    },
+    {
+      "path": "/demo/lighthouse-worktrees/paint",
+      "branch": "fix/paint",
+      "head": "0000000000000000000000000000000000000000",
+      "main": false,
+      "locked": false,
+      "folderMissing": false,
+      "origin": "taxilane",
+      "base": "main",
+      "agents": [],
+      "status": {
+        "uncommittedChanges": 0,
+        "upstream": null,
+        "mainBranch": null,
+        "base": null,
+        "merged": false,
+        "lastCommitAt": "2026-01-01T10:00:00Z",
+        "createdAt": "2026-01-01T09:00:00Z"
+      },
+      "listeningPorts": null,
+      "desktop": null,
+      "build": null,
+      "devices": {
+        "android": null,
+        "ios": null
+      },
+      "pools": []
+    },
+    {
+      "path": "/demo/lighthouse-worktrees/rails",
+      "branch": "feature/rails",
+      "head": "0000000000000000000000000000000000000000",
+      "main": false,
+      "locked": false,
+      "folderMissing": false,
+      "origin": "taxilane",
+      "base": "main",
+      "agents": [],
+      "status": {
+        "uncommittedChanges": 0,
+        "upstream": null,
+        "mainBranch": null,
+        "base": null,
+        "merged": false,
+        "lastCommitAt": "2026-01-01T10:00:00Z",
+        "createdAt": "2026-01-01T09:00:00Z"
+      },
+      "listeningPorts": null,
+      "desktop": null,
+      "build": null,
+      "devices": {
+        "android": null,
+        "ios": null
+      },
+      "pools": []
+    }
+  ]
+}

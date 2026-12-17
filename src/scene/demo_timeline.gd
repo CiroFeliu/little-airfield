@@ -6,6 +6,7 @@ const TAXILANE := "taxilane-demo"
 
 var rounds: Array[Dictionary] = []
 var _runner := DemoRunner.new()
+var _memory := ReadingMemory.new()
 
 
 static func load_default() -> DemoTimeline:
@@ -20,7 +21,7 @@ static func load_default() -> DemoTimeline:
 
 func model_at(index: int) -> AirfieldModel:
 	_runner.folder = rounds[index % rounds.size()]["folder"]
-	return FeedRound.run_round(_runner, TAXILANE)
+	return _memory.remember(FeedRound.run_round(_runner, TAXILANE))
 
 
 func seconds_at(index: int) -> float:

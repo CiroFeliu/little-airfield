@@ -20,6 +20,7 @@ class HangarView:
 	extends RefCounted
 	var name: String = ""
 	var closed: bool = false
+	var stale: bool = false
 	var reason: String = ""
 	var stands: Array[StandView] = []
 	var parked: Array[StandView] = []

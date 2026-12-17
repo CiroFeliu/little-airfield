@@ -45,6 +45,8 @@ A minimised window stops drawing, and `Window.can_draw()` turns false, but `_pro
 | Quiet project | 2 min | 5 min | not read |
 | `project list` | 5 min | 5 min | not read |
 
+A project whose `status` ran out of time goes at the quiet pace: with commands one at a time, retrying a 90 s command every 15 s would leave every other project waiting.
+
 The poller keeps the last reading of each project with when it was taken, as `keep-last-reading` adds it. It runs the most overdue command, still one at a time, and hands over a whole model built from the last readings. When the window comes to the front, everything older than its pace in front is due at once.
 
 | Estimate | Today | In front | Background |
@@ -53,6 +55,8 @@ The poller keeps the last reading of each project with when it was taken, as `ke
 | 30 projects and 80 worktrees, 6 active | 130 % | 80 % | 40 % |
 
 The owner accepted that a quiet project takes up to 2 minutes to wake up on screen, or 5 in the background.
+
+Measured after implementing it, on 2026-12-17, with 8 registered projects, 3 of them active, and the window in the background for 10 minutes: 69 commands (2 `project list`, about 20 `status` for each active project and 2 for each quiet one), 102 s of CPU, **about 17 % of a core**. The same projects read in rounds would have cost well over half a core. A `status` took up to 4.3 s and 2.6 s of CPU, as other work was running on the machine. The window in front wasn't measured, since it needs the window focused for 10 minutes; its paces are covered by the tests.
 
 Alternatives considered:
 

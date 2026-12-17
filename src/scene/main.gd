@@ -6,7 +6,7 @@ const FPS_FOCUSED := 15
 const FPS_IN_BACKGROUND := 6
 
 var _airfield: Airfield
-var _previous: AirfieldModel = null
+var _previous := PreviousReadings.new()
 var _opener: WorktreeOpener
 
 
@@ -59,8 +59,7 @@ func _exit_tree() -> void:
 
 
 func _on_round(model: AirfieldModel) -> void:
-	_airfield.show_view(StandMapper.map(model, _previous))
-	_previous = model
+	_airfield.show_view(StandMapper.map(model, _previous.before(model)))
 	_fit()
 
 

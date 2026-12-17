@@ -43,7 +43,11 @@ The import is only needed the first time and after updating. Each registered pro
 - Rest the pointer on a plane, a hangar or a shed to read its name.
 - Click a plane or a mechanic to open that worktree, the same as Cmd+E in Taxilane's app: it runs `taxilane open <worktree>` in the runner chosen there.
 
-It finds `taxilane` on your `PATH`, or in `/opt/homebrew/bin`, `/usr/local/bin` or `~/.local/bin`; set `LITTLE_AIRFIELD_TAXILANE` to use another one. On its own it only runs `taxilane project list --json` and `taxilane status --json`, one round at a time, ten seconds apart.
+It finds `taxilane` on your `PATH`, or in `/opt/homebrew/bin`, `/usr/local/bin` or `~/.local/bin`; set `LITTLE_AIRFIELD_TAXILANE` to use another one.
+
+On its own it only runs `taxilane project list --json` and `taxilane status --json`, one command at a time. A project with agents, builds or a problem is read every 15 seconds, a quiet one every 2 minutes, and the list of projects every 5 minutes. While the window isn't in front these slow down to 30 seconds and 5 minutes, and while it's minimised nothing is read; bringing it back reads whatever is overdue.
+
+`taxilane status` gets 90 seconds in each repository before it is stopped; set `LITTLE_AIRFIELD_STATUS_TIMEOUT` to another number of seconds for a slower one. When a repository's reading fails, its hangar keeps showing the last good one, with a cone by its doors and the reason in its tooltip.
 
 ### Build a Mac app
 
@@ -69,7 +73,7 @@ nohup godot --path . >/dev/null 2>&1 &
 
 Put the window on a side screen or another desktop. It draws at 15 frames per second, and at 6 when it isn't the window in front. It's a normal window, not a desktop background.
 
-What it costs: Godot takes about 2 % of one core with the demo, and about 3 % with 30 projects and 80 worktrees, close to an empty window. It only draws again what changes. Most of the cost is Taxilane's `status` in every repository, which grows with the number of repositories: with seven, about half a core on average.
+What it costs: Godot takes about 2 % of one core with the demo, and about 3 % with 30 projects and 80 worktrees, close to an empty window. It only draws again what changes. Most of the cost is Taxilane's `status`, which grows with the number of busy repositories: with eight, three of them busy, about a sixth of a core while the window is in the background.
 
 ### Update it
 
@@ -110,6 +114,24 @@ It imports the project, runs every test headless and fails when a test fails or 
 ```
 
 It opens a window three times, six seconds each, and prints the CPU, the CPU per frame, the renderer's time and the memory footprint of each run, then the median CPU. `large` is an invented airfield with 30 projects and 80 worktrees, and `empty` an empty window. `RUNS`, `SECONDS_PER_RUN`, `RESOLUTION`, `SCREEN` and `RENDERING_METHOD` change how it runs. It only works on macOS, where it reads the CPU with `ps` and the memory with `vmmap`.
+
+## Drawing the art
+
+The sprites in `art/iso/` and the app icon are rendered from small 3D models written in Python, in `tools/iso_art/`. They use Blender as a Python module (`bpy`), so the Blender app isn't needed. The look is described in the proof of concept's [art direction](openspec/changes/archive/2026-12-17-proof-of-concept/art-direction.md).
+
+You need [uv](https://docs.astral.sh/uv/). `bpy` only installs on Python 3.13, and the script fetches it with the versions pinned in `tools/iso_art/requirements.txt`, so there is no environment to set up. Render every sprite and the icon again:
+
+```sh
+./scripts/render_art.sh
+```
+
+The output is the same on every run, so an unchanged model leaves `art/` untouched in Git. After changing the art, import the project again (`godot --headless --path . --import`) before running it.
+
+Give it a folder to also get the sprites side by side and in a sample scene at three scales, without opening Godot:
+
+```sh
+./scripts/render_art.sh local/art-preview
+```
 
 ## Built by AI
 
