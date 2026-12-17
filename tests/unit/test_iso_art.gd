@@ -2,7 +2,7 @@ extends Suite
 
 const ART := "res://art/iso"
 const SHEETS := {
-	"tiles.png": [Vector2i(32, 16), 12],
+	"tiles.png": [Vector2i(32, 16), 15],
 	"plane_sw.png": [Vector2i(88, 72), 2],
 	"plane_sw_open.png": [Vector2i(88, 72), 1],
 	"plane_ne.png": [Vector2i(88, 72), 2],
@@ -14,7 +14,7 @@ const SHEETS := {
 	"hangar_open.png": [Vector2i(160, 136), 1],
 	"hangar_closed.png": [Vector2i(160, 136), 1],
 	"shed.png": [Vector2i(64, 64), 1],
-	"tower.png": [Vector2i(64, 112), 1],
+	"tower.png": [Vector2i(96, 150), 1],
 	"tail.png": [Vector2i(40, 32), 1],
 	"cone.png": [Vector2i(16, 20), 1],
 	"toolbox.png": [Vector2i(24, 24), 1],
@@ -137,10 +137,15 @@ func test_every_plate_is_blank_under_its_text_and_contrasts_with_its_ink() -> vo
 		var image := _load(file_name)
 		var ink := Color(plate["ink"] as String).get_luminance()
 		var frame: Vector2i = SHEETS[file_name][0]
+		var centre := Vector2(plate["centre"][0], plate["centre"][1])
+		var right := Vector2(plate["right"][0], plate["right"][1])
+		var down := Vector2(plate["down"][0], plate["down"][1])
+		assert_true(right.x > 0.0 and down.y > 0.0, "%s reads backwards or upside down" % plate_name)
 		for index in SHEETS[file_name][1]:
 			for column in int(plate["length"]):
 				for row in height:
-					var at := Vector2i(int(plate["x"]) + column, int(plate["y"]) + row + floori(column / 2.0) * int(plate["slope"]))
+					var across: float = column + 0.5 - plate["length"] / 2.0
+					var at := Vector2i((centre + right * across + down * (row + 0.5 - height / 2.0)).floor())
 					var inside := Rect2i(Vector2i.ZERO, frame).has_point(at)
 					var under := image.get_pixel(at.x + index * frame.x, at.y) if inside else Color.TRANSPARENT
 					if under.a < 1.0 or absf(under.get_luminance() - ink) < INK_CONTRAST:

@@ -61,8 +61,17 @@ Plain `RefCounted` classes in `src/model/`, created by the scaffold before the b
 - `StandMapper.map(model, previous_model) -> AirfieldView`, a pure function: per worktree, plane state (`PARKED`, `PANELS_OPEN`, `ON_RUNWAY`, `HOLDING`, `TAKING_OFF`, `DEPARTED`), holding position, mechanics with one of three looks (`WORKING`, `WAITING`, `RESTING`) and a warning flag; per project, open or closed hangar; and the tower sign. `TAKING_OFF` needs the previous round, hence `previous_model`. Holding order is `build_waiting` ascending, ties by project order then path.
 - Scale (owner's machines reach 30 projects and 80 worktrees): the view sorts worktrees into active (stand on the apron), parked (no agent, changes) and stored (idle), and projects into busy (hangar) and quiet (shed). `PANELS_OPEN` becomes the parked plane and `DEPARTED` worktrees are dropped from the view. Each hangar carries its parked stands and a stored count; each shed carries its parked count. Alternatives considered: scrolling or zooming the camera, which a wallpaper-like scene can't rely on, and hiding idle worktrees entirely, which the owner ruled out ("if it exists, it's shown").
 - The scene redraws from the `AirfieldView` it gets each round. Positions come from a layout function over the view, so the scene node tree is rebuilt only when the set of projects or worktrees changes.
-- Layout, top to bottom: a back row of sheds (wrapping at the airfield's width), the tower and hangars in a row, in front of each hangar its rows of stands and then one parking row where parked planes stand 24 px apart, a taxiway with the holding line starting at its east end, and the runway at the bottom where take-offs run west from the east end (in the isometric view this keeps the queue under the hangars instead of spreading the airfield sideways). Planes at stands and in parking face south; on the taxiway and runway a plane faces where it moves, and in the holding line it faces the head of the line.
+- Layout, top to bottom: a back row of sheds (wrapping at the airfield's width), the hangars in a row with the tower at their west end, in front of each hangar its rows of stands and then one parking row where parked planes stand 24 px apart, a taxiway with the holding line starting at its east end, and the runway at the bottom where take-offs run west from the east end (in the isometric view this keeps the queue under the hangars instead of spreading the airfield sideways). Planes at stands and in parking face south; on the taxiway and runway a plane faces where it moves, and in the holding line it faces the head of the line.
 - Scale in half steps from 1 to 3 times the screen's scale factor, the largest that fits what is drawn, with nearest filtering and `stretch` off, so pixels stay sharp. Whole steps alone jumped from 2 to 3 and left a third of the window unused; at half steps some art pixels are one screen pixel wider than others, which a capture enlarged showed to be invisible on a Retina screen.
+
+### Paved ground and its markings
+
+- The apron runs under every building, sheds and tower included. The taxiway and the runway end three tiles before the apron does, with the entry between them at that end.
+- Every paved area starts and ends on the tile grid (`AirfieldLayout.snap_up`): the tiles with a line are chosen by row, so off the grid the lines disappear.
+- What repeats is a tile (taxiway centreline, runway edges and dashes). What doesn't (curves, stand bars, holding position, threshold) is painted by `GroundMarkings` into one texture, only when the layout changes, so it costs nothing per frame.
+- A yellow line goes from the taxiway to each hangar's door, with a branch to each stand. With several rows of hangars, the lines of the upper rows go round the west side.
+- The runway number is written with the pixel font, read from a plane about to take off.
+- The tower stands in front of the hangar row, on the west side: behind it, its height would shrink the whole scene's scale and cover the sheds.
 
 ### Names on hover, ground to the edges
 
@@ -89,7 +98,7 @@ Alternative considered: real-time 3D in Godot (low-resolution orthographic camer
 
 | File | Frame | Frames | Footprint (ground px) | What |
 |---|---|---|---|---|
-| `art/iso/tiles.png` | 32×16 | 12 | 16×16 | grass, grass variant, apron, stand marking, taxiway, taxiway line, runway, runway centreline, grass with flowers, tall grass, cracked apron, worn apron |
+| `art/iso/tiles.png` | 32×16 | 15 | 16×16 | grass, grass variant, apron, stand marking, taxiway, taxiway line, runway, runway centreline, grass with flowers, tall grass, cracked apron, worn apron, runway north edge, runway south edge, runway with skid marks |
 | `art/iso/plane_sw.png` | 88×72 | 2 | 48×32 | Facing down-left, propeller still and turning |
 | `art/iso/plane_sw_open.png` | 88×72 | 1 | 48×32 | The same with cowling and panels open |
 | `art/iso/plane_ne.png` | 88×72 | 2 | 48×32 | Facing up-right, seen from behind, propeller frames |
@@ -101,7 +110,7 @@ Alternative considered: real-time 3D in Godot (low-resolution orthographic camer
 | `art/iso/hangar_open.png` | 160×136 | 1 | 96×64 | Doors open on the down-left face, dark inside |
 | `art/iso/hangar_closed.png` | 160×136 | 1 | 96×64 | Doors shut |
 | `art/iso/shed.png` | 64×64 | 1 | 32×32 | Small closed shed |
-| `art/iso/tower.png` | 64×112 | 1 | 32×32 | Control tower |
+| `art/iso/tower.png` | 96×150 | 1 | 48×48 | Control tower |
 | `art/iso/tail.png` | 40×32 | 1 | 8×8 | A tail fin in a dark doorway |
 | `art/iso/cone.png` | 16×20 | 1 | 8×8 | Warning cone |
 | `art/iso/toolbox.png` | 24×24 | 1 | 8×8 | Open toolbox |
@@ -112,27 +121,28 @@ Alternative considered: real-time 3D in Godot (low-resolution orthographic camer
 | `art/iso/cat.png` | 20×16 | 1 | 8×8 | Sleeping cat |
 | `art/iso/pump.png` | 24×36 | 1 | 8×8 | Fuel pump |
 | `art/iso/windsock.png` | 56×56 | 4 | 8×8 | Windsock moving |
-| `art/iso/font.png` | 5 px tall | 1 | none | Pixel font, white, to be tinted; its table is `art/iso/font.json` |
+| `art/iso/font.png` | 7 px tall | 1 | none | Pixel font, white, to be tinted; its table is `art/iso/font.json` |
 
 #### Names written on the sprites
 
-The sprites are blank where a name goes, and the scene writes it there with the pixel font. `font.json` gives the font's `height`, the `spacing` between letters, the `fallback` letter for anything it lacks, and the `x` and `width` of each glyph in the strip. It only has capitals: the scene upper-cases the text. `plates.json` gives each plate, calculated from the models, so the scene reads it instead of copying these numbers:
+The sprites are blank where a name goes, and the scene writes it there with the pixel font, projected on the surface: the letters lean with a hangar's front and lie flat on a wing. `font.json` gives the font's `height`, the `spacing` between letters, the `narrowest` a text may be squeezed, the `fallback` letter for anything it lacks, and the `x` and `width` of each glyph in the strip. It only has capitals: the scene upper-cases the text. `plates.json` gives each plate, calculated from the models, so the scene reads it instead of copying these numbers:
 
-| Sprite | `x`, `y` | `length` | `slope` | Letters that fit | `ink` | Text |
-|---|---|---|---|---|---|---|
-| `plane_sw` | 19, 13 | 40 | 1 | 10 | `17283a` | Branch |
-| `plane_sw_open` | 19, 13 | 40 | 1 | 10 | `17283a` | Branch |
-| `plane_ne` | 29, 8 | 40 | 1 | 10 | `17283a` | Branch |
-| `hangar_open` | 14, 54 | 65 | 1 | 16 | `fff6da` | Project |
-| `hangar_closed` | 14, 54 | 65 | 1 | 16 | `fff6da` | Project |
-| `shed` | 4, 29 | 27 | 1 | 7 | `15111f` | Project |
+| Sprite | `centre` | `right` | `down` | `length` | Letters that fit | `ink` | Text |
+|---|---|---|---|---|---|---|---|
+| `plane_sw` | 38.89, 25.71 | 1.049, 0.524 | -1.31, 0.655 | 37 | 11 | `17283a` | Branch |
+| `plane_sw_open` | 38.89, 25.71 | 1.049, 0.524 | -1.31, 0.655 | 37 | 11 | `17283a` | Branch |
+| `plane_ne` | 49.11, 20.6 | 1.049, 0.524 | -1.31, 0.656 | 37 | 11 | `17283a` | Branch |
+| `hangar_open` | 46.48, 72.75 | 0.997, 0.499 | 0.0, 1.039 | 65 | 20 | `fff6da` | Project |
+| `hangar_closed` | 46.48, 72.75 | 0.997, 0.499 | 0.0, 1.039 | 65 | 20 | `fff6da` | Project |
+| `shed` | 17.68, 38.46 | 0.933, 0.467 | 0.0, 0.974 | 29 | 9 | `15111f` | Project |
 
-- `x`, `y` is the top-left pixel, in the frame, of a first letter at the very start of the plate. `length` is the room in pixels; the letters that fit are an estimate at 4 px each, and the measured width decides. `slope` 1 goes down 1 px every 2 px to the right, following the face.
-- A text wider than `length` is cut letter by letter until it fits, dropping a separator left at the end (`fit`), with no ellipsis, which would cost a letter or two. The hover label still shows the whole name.
-- To centre a text of `w` pixels, start at `cursor = floor((length - w) / 2)`. Each letter is drawn whole and upright at `x + cursor`, `y + slope * floor((cursor + floor(width / 2)) / 2)`, and then `cursor` grows by `width + spacing`.
-- On a mirrored sprite the text isn't mirrored: the plate starts at `x' = frame width - x - length`, `y' = y + slope * floor(length / 2)`, with the slope's sign changed.
-- `tools/iso_art/lettering.py` (`fit`, `place`, `mirror`) is the reference for these rules; `scripts/render_art.sh <folder>` draws a sample scene with them.
-- Alternatives considered: shearing each letter along the face, unreadable at 5 px, and letters lying flat on the wing, which lose their vertical strokes.
+- `centre` is the middle of the text in the frame. `right` and `down` say where one font pixel goes, in frame pixels, so they are the two axes of a `Transform2D`. `length` is the room in font pixels.
+- The text is drawn centred through that transform (`Lettering.surface`), at the screen's resolution and not the art's: its strokes are finer than the sprite's pixels. At the art's own resolution, letters lying on a wing blur into each other.
+- A text wider than `length` is squeezed along `right` down to `narrowest`, then cut letter by letter, dropping a separator left at the end, with no ellipsis. The hover label still shows the whole name.
+- On a mirrored sprite the text isn't mirrored: `centre.x` becomes `frame width - centre.x`, and the signs of `right.y` and `down.x` change.
+- On a wing, `down` is that of a level wing, not of the tilted one, so the letters of a plane seen from behind aren't flattened.
+- The owner rejected a first version with upright letters stepping down the slope: they looked stuck on, not painted.
+- `tools/iso_art/lettering.py` does the same for the sample scene that `scripts/render_art.sh <folder>` draws.
 
 - Shadows fall straight down, so a mirrored sprite keeps a correct one. They are baked into each sprite in one translucent colour, except the planes', which are separate sheets with the plane's frame and anchor: during the take-off the scene keeps the shadow on the ground and lifts only the plane.
 - The last seven rows are scenery with no meaning: the scene can place them anywhere outside the stands, or leave them out.

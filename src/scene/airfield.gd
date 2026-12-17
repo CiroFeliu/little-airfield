@@ -16,11 +16,13 @@ const NOTICE_SECONDS := 6.0
 const MECHANIC_FOOT := Vector2(8, 28)
 const MAIN_PLANE_OUT := 44
 const SCENERY_CHANCE := 9
+const VIEW_MARGIN := 2
 const GROUND_BLEED := 48
 const SCENERY_BLEED := 14
 const Tiles := {
 	"grass": 0, "grass_variant": 1, "apron": 2, "stand": 3, "taxiway": 4, "taxiway_line": 5,
 	"runway": 6, "runway_centreline": 7, "grass_flowers": 8, "grass_tall": 9, "apron_cracked": 10, "apron_worn": 11,
+	"runway_edge_north": 12, "runway_edge_south": 13, "runway_skid": 14,
 }
 
 var view := AirfieldView.new()
@@ -40,6 +42,7 @@ var _infos: Array[Dictionary] = []
 var _hovered := Vector2(-1, -1)
 var _offset := Vector2.ZERO
 var _ground := Node2D.new()
+var _markings := GroundMarkings.new()
 var _notice := ""
 var _notice_left := 0.0
 
@@ -58,6 +61,7 @@ func show_view(next: AirfieldView) -> void:
 	layout = AirfieldLayout.build(view)
 	_offset = Vector2.ZERO
 	_offset = _content_rect().position
+	_markings.update(layout)
 	_ground.queue_redraw()
 	for stand in view.all_stands():
 		if stand.plane == PlaneState.TAKING_OFF and not _take_offs.has(stand.key):
@@ -78,14 +82,14 @@ func airfield_size() -> Vector2i:
 func _content_rect() -> Rect2:
 	_things = []
 	_collect_all()
-	var bounds := Rect2(_screen(Vector2(0, layout.runway.end.y)), Vector2.ZERO)
+	var bounds := Rect2(_screen(Vector2(layout.runway.end)), Vector2.ZERO)
 	for thing in _things:
 		if thing.get("scenery", false):
 			continue
 		var sprite: IsoSprite = _sprites.get(thing["sprite"], IsoSprite.named(thing["sprite"]))
 		var rect := sprite.screen_rect(_screen(thing["ground"]))
 		bounds = bounds.merge(rect)
-	return bounds.grow(TILE)
+	return bounds.grow_individual(TILE, VIEW_MARGIN, TILE, VIEW_MARGIN)
 
 
 static func pick(hits: Array[Dictionary], point: Vector2) -> String:
@@ -238,29 +242,28 @@ func _draw_ground() -> void:
 	var tiles: IsoSprite = _sprites["tiles"]
 	var cols := ceili(layout.size.x / float(TILE)) + GROUND_BLEED
 	var rows := ceili(layout.size.y / float(TILE)) + GROUND_BLEED
-	var stand_cells := {}
-	for origin in layout.stands.values():
-		stand_cells[Vector2i(origin.x / TILE + 1, origin.y / TILE)] = true
-		stand_cells[Vector2i(origin.x / TILE + 2, origin.y / TILE)] = true
 	for row in range(-GROUND_BLEED, rows):
 		for col in range(-GROUND_BLEED, cols):
 			var cell := Vector2i(col, row)
 			var centre := Vector2(cell * TILE) + Vector2(TILE, TILE) / 2.0
-			var kind := _tile_kind(cell, stand_cells.has(cell))
+			var kind := _tile_kind(cell)
 			tiles.draw(_ground, _screen(centre), Tiles[kind], _tile_colour(kind))
+	if _markings.texture != null:
+		_markings.draw(_ground, layout, _lettering, _offset)
 
 
-func _tile_kind(cell: Vector2i, stand: bool) -> String:
+func _tile_kind(cell: Vector2i) -> String:
 	var y := cell.y * TILE
 	var noise := _noise(cell) % 100
-	if y >= layout.runway.position.y and y < layout.runway.end.y:
-		return "runway_centreline" if y == layout.runway.position.y + TILE else "runway"
-	if y >= layout.taxiway.position.y and y < layout.taxiway.end.y:
-		return "taxiway_line" if y == layout.taxiway.position.y else "taxiway"
-	var inside := cell.x >= 0 and cell.x * TILE < layout.size.x
-	if inside and y >= layout.apron_top and y < layout.taxiway.position.y:
-		if stand:
-			return "stand"
+	var at := cell * TILE
+	if at.x < layout.runway.end.x and y >= layout.runway.position.y and y < layout.runway.end.y:
+		return _runway_kind(cell, noise)
+	if at.x < layout.taxiway.end.x and y >= layout.taxiway.position.y and y < layout.taxiway.end.y:
+		var lined := y == layout.taxiway.position.y + TILE and at.x < layout.entry().position.x
+		return "taxiway_line" if lined else "taxiway"
+	if layout.entry().has_point(at):
+		return "taxiway"
+	if layout.apron.has_point(at):
 		if noise < 6:
 			return "apron_cracked"
 		return "apron_worn" if noise < 16 else "apron"
@@ -271,10 +274,24 @@ func _tile_kind(cell: Vector2i, stand: bool) -> String:
 	return "grass_variant" if noise < 40 else "grass"
 
 
+func _runway_kind(cell: Vector2i, noise: int) -> String:
+	var row := cell.y - layout.runway.position.y / TILE
+	if row == 0:
+		return "runway_edge_north"
+	if row == layout.runway.size.y / TILE - 1:
+		return "runway_edge_south"
+	var from_end := layout.runway.end.x / TILE - cell.x
+	if from_end <= 5:
+		return "runway"
+	if row == layout.runway.size.y / TILE / 2 and from_end % 4 != 1:
+		return "runway_centreline"
+	return "runway_skid" if noise < 22 else "runway"
+
+
 func _tile_colour(kind: String) -> Color:
 	if kind.begins_with("grass"):
 		return Palette.GREEN
-	if kind.begins_with("apron") or kind == "stand":
+	if kind.begins_with("apron"):
 		return Palette.STEEL
 	return Palette.DARK
 
@@ -288,10 +305,10 @@ func _centre(rect: Rect2i) -> Vector2:
 
 
 func _collect_buildings() -> void:
-	var tower_ground := Vector2(layout.tower.position) + Vector2(16, 48)
+	var tower_ground := Vector2(layout.tower.position) + Vector2(24, 32)
 	_add("tower", tower_ground)
 	if view.tower_sign != "":
-		_label(view.tower_sign, _screen(tower_ground) + Vector2(18, -70), Palette.RED)
+		_label(view.tower_sign, _screen(tower_ground) + Vector2(30, -112), Palette.RED)
 	for index in view.sheds.size():
 		_collect_shed(view.sheds[index], layout.sheds[index])
 	for index in view.hangars.size():
@@ -323,11 +340,9 @@ func _collect_shed(shed: AirfieldView.ShedView, rect: Rect2i) -> void:
 
 func _collect_scenery() -> void:
 	var blocked: Array[Rect2] = []
-	blocked.append(Rect2(layout.tower).grow(TILE))
-	for rect in layout.hangars:
-		blocked.append(Rect2(rect).grow(TILE))
-	for rect in layout.sheds:
-		blocked.append(Rect2(rect).grow_individual(TILE, TILE, TILE * 2, TILE * 2))
+	blocked.append(Rect2(layout.apron).grow_individual(0, 0, TILE * 2, 0))
+	blocked.append(_to_the_west(layout.taxiway).grow_individual(0, 0, TILE * 4, TILE))
+	blocked.append(_to_the_west(layout.runway).grow_individual(0, 0, TILE * 4, TILE * 3))
 	var cols := layout.size.x / TILE
 	var rows := layout.size.y / TILE
 	for row in range(-SCENERY_BLEED, rows + SCENERY_BLEED):
@@ -336,7 +351,7 @@ func _collect_scenery() -> void:
 			var ground := Vector2(cell * TILE) + Vector2(TILE, TILE) / 2.0
 			if _noise(cell * 7 + Vector2i(3, 1)) % 100 >= SCENERY_CHANCE:
 				continue
-			if not _tile_kind(cell, false).begins_with("grass") or row * TILE + TILE > layout.taxiway.position.y - TILE and row * TILE < layout.runway.end.y + TILE:
+			if not _tile_kind(cell).begins_with("grass"):
 				continue
 			if blocked.any(func(rect: Rect2) -> bool: return rect.has_point(ground)):
 				continue
@@ -348,8 +363,12 @@ func _collect_scenery() -> void:
 		var first := layout.hangars[0]
 		_add("drums", Vector2(first.position.x - 6, first.position.y + 12))
 		_things[-1]["scenery"] = true
-		_add("pump", Vector2(layout.tower.end.x + 4, layout.tower.end.y + 4))
+		_add("pump", Vector2(layout.tower.position.x + 8, layout.tower.end.y + 12))
 		_things[-1]["scenery"] = true
+
+
+func _to_the_west(paved: Rect2i) -> Rect2:
+	return Rect2(paved).grow_individual(SCENERY_BLEED * TILE, 0, 0, 0)
 
 
 func _collect_plane(stand: AirfieldView.StandView) -> void:
@@ -392,7 +411,7 @@ func _collect_take_off(stand: AirfieldView.StandView) -> void:
 	if t >= TAKE_OFF_SECONDS:
 		return
 	var progress := t / TAKE_OFF_SECONDS
-	var start := Vector2(layout.size.x - AirfieldLayout.MARGIN - AirfieldLayout.PLANE_SIZE.x / 2.0, layout.runway.position.y + AirfieldLayout.RUNWAY_HEIGHT / 2.0)
+	var start := Vector2(layout.runway.end.x - AirfieldLayout.MARGIN - AirfieldLayout.RUNWAY_LEAD - AirfieldLayout.PLANE_SIZE.x / 2.0, layout.runway.position.y + AirfieldLayout.RUNWAY_HEIGHT / 2.0)
 	var ground := start - Vector2(progress * progress * (layout.size.x + AirfieldLayout.PLANE_SIZE.x), 0)
 	var lift := maxf(0.0, progress - 0.4) * TAKE_OFF_CLIMB
 	_add("plane_ne_shadow", ground, 0, true, "", 0.0, true)

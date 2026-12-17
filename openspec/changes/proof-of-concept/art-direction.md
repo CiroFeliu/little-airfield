@@ -22,6 +22,7 @@ The owner chose it after rejecting two earlier tries (sprites drawn with rectang
 - **Ramps** (`palette.py`) shift in hue: shadows go to plum, highlights to cream. No pure greys and no black; the ink is `15111f`.
 - **Orange is reserved** for the paddles (`e2520f`, `ff7a12`, `ffa32e`). No other sprite uses those colours.
 - **Planes** are cream over teal with a cherry line: the lightest thing on the field.
+- **People set the scale** of buildings: a door is taller than a mechanic, and the tower is the tallest thing on the field.
 - **Frames** move by a few pixels, except the paddles, which swing wide.
 - **No text** baked into the sprites. Names are written by the scene on blank plates, with the font of "Lettering".
 
@@ -29,8 +30,8 @@ The owner chose it after rejecting two earlier tries (sprites drawn with rectang
 
 Names belong to the things they name: painted on the wing, on the board over the hangar doors, on the plank of a shed.
 
-- **The font** is drawn pixel by pixel in `lettering.py`: capitals 5 px tall, most of them 3 px wide, `M` and `W` 5. Capitals only, because lower case at this size needs descenders and the plates have no room for them.
-- **Letters stay upright** and each whole letter steps down the 1:2 line. Shearing the letters themselves breaks their strokes at this size and they stop being readable.
+- **The font** is drawn pixel by pixel in `lettering.py`: capitals 7 px tall, most of them 3 px wide, `N` 4, `M` and `W` 5, with square tops so `A`, `P` and `R` still read when they lean. Capitals only, because lower case needs descenders and the plates have no room for them.
+- **Letters follow their surface**: they lean with a sign and lie flat on a wing, as if painted there. They are drawn at the screen's resolution, the only thing finer than the art's pixels.
 - **Inks**: cream on the hangar's dark teal board, ink on the shed's plank, the darkest teal of the livery on the wing.
 
 ## The three mechanics

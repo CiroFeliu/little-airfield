@@ -2,7 +2,7 @@ class_name IsoSprite
 extends RefCounted
 
 const TABLE := {
-	"tiles": [Vector2i(32, 16), 12, Vector2i(16, 16)],
+	"tiles": [Vector2i(32, 16), 15, Vector2i(16, 16)],
 	"plane_sw": [Vector2i(88, 72), 2, Vector2i(48, 32)],
 	"plane_sw_open": [Vector2i(88, 72), 1, Vector2i(48, 32)],
 	"plane_ne": [Vector2i(88, 72), 2, Vector2i(48, 32)],
@@ -14,7 +14,7 @@ const TABLE := {
 	"hangar_open": [Vector2i(160, 136), 1, Vector2i(96, 64)],
 	"hangar_closed": [Vector2i(160, 136), 1, Vector2i(96, 64)],
 	"shed": [Vector2i(64, 64), 1, Vector2i(32, 32)],
-	"tower": [Vector2i(64, 112), 1, Vector2i(32, 32)],
+	"tower": [Vector2i(96, 150), 1, Vector2i(48, 48)],
 	"tail": [Vector2i(40, 32), 1, Vector2i(8, 8)],
 	"cone": [Vector2i(16, 20), 1, Vector2i(8, 8)],
 	"toolbox": [Vector2i(24, 24), 1, Vector2i(8, 8)],

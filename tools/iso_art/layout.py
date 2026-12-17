@@ -11,7 +11,7 @@ FOOTPRINTS = {
     'hangar_open': HANGAR,
     'hangar_closed': HANGAR,
     'shed': ((64, 64), (32, 32)),
-    'tower': ((64, 112), (32, 32)),
+    'tower': ((96, 150), (48, 48)),
     'tail': ((40, 32), (8, 8)),
     'tree': ((40, 56), (16, 16)),
     'bush': ((32, 24), (16, 8)),

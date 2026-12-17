@@ -46,6 +46,7 @@
 - [x] 6.3 Taxi, holding line and take-off along the isometric runway, with the plane mirrored to face where it moves and a shadow under the take-off; verify in demo captures
 - [x] 6.4 Names written on the hangar signs, shed boards and wings from the art's font and plates, full names on hover; verify they stay readable at half-step scales in a demo capture
 - [x] 6.5 Draw the pixel font and leave blank plates for names on the planes' wings, the hangars and the shed (art session); verify a test that every plate is clear and contrasts with its ink, and look at the sample scene with names written on it
+- [x] 6.6 Project the names on their surface, enlarge the tower, pave under every building and paint the runway, the taxiway and the lines to hangars and stands; verify tests for the surface transform, the paved ground and the lines, and captures of the demo and of 30 invented projects
 
 ## 7. Click to open a worktree
 

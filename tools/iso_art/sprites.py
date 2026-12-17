@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / 'art' / 'iso'
 COLOUR_LIMIT = 64
 PLANE_SCALE = .86
+TOWER_SCALE = 1.6
 SOUTH, NORTH = -45, 135
 
 
@@ -49,9 +50,9 @@ def eyes(ix, size, row):
 
 
 def plate(size, row):
-    ends, ink = PLATES[0]
-    start, end = sorted(project(e.matrix_world.translation, size[0], row) for e in ends)
-    return lettering.plate(start, end, bytes(COLOURS[ink]).hex())
+    points, half, ink = PLATES[0]
+    centre, right, up = (project(p.matrix_world.translation, size[0], row) for p in points)
+    return lettering.plate(centre, right, up, half, bytes(COLOURS[ink]).hex())
 
 
 def person(build, frame, turn=0):
@@ -68,7 +69,7 @@ FRAMES = {
     'hangar_open': [lambda: buildings.hangar(empty((0, 0, 0), (0, 0, SOUTH)), True)],
     'hangar_closed': [lambda: buildings.hangar(empty((0, 0, 0), (0, 0, SOUTH)), False)],
     'shed': [lambda: buildings.shed(empty((0, 0, 0), (0, 0, SOUTH)))],
-    'tower': [lambda: buildings.tower(empty((0, 0, 0), (0, 0, SOUTH)))],
+    'tower': [lambda: buildings.tower(empty((0, 0, 0), (0, 0, SOUTH), scale=TOWER_SCALE))],
     'tail': [tail_frame],
     'tree': [lambda: decor.tree(empty())],
     'bush': [lambda: decor.bush(empty())],

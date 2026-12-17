@@ -39,7 +39,7 @@ def hangar(root, is_open):
             for d in (-.21, .21):
                 box((.06, .34, .44), (s * (half + .07), y + d, 1.02), mat('window'), .01, parent=root, seg=1)
     box((door * 2 + .5, .24, .2), (0, front - .08, lintel), trim, .02, parent=root, seg=1)
-    signboard(root, 6.4, .78, (0, front - .34, 3.08), 'board', WHITE)
+    signboard(root, 6.4, .78, (0, front - .34, 3.08), 'board', WHITE, (.094, .08))
     for s in (-1, 0, 1):
         lamp = empty((s * 2.1, front - .56, 4.02), parent=root)
         lathe([(.02, .12), (.09, .10), (.19, 0)], (0, 0, 0), teal, parent=lamp)
@@ -92,7 +92,7 @@ def shed(root):
     box((.07, .56, .42), (half + .07, 0, .68), mat('glass'), .01, parent=root, seg=1)
     box((.08, .05, .42), (half + .09, 0, .68), trim, .01, parent=root, seg=1)
     props.plant((.72, -half - .28, 0), root, 5, .55)
-    signboard(root, 2.8, .64, (.14, -half - .30, 1.40), 'plank', INK)
+    signboard(root, 2.8, .64, (.14, -half - .30, 1.40), 'plank', INK, (.088, .075))
 
 
 def tower(root):
@@ -101,10 +101,12 @@ def tower(root):
     box((1.3, 1.3, 3.2), (0, 0, 1.7), wall, .03, parent=root, seg=1)
     for s in (-1, 1):
         box((.16, 1.42, 3.2), (s * .60, 0, 1.7), mat('creamD'), .02, parent=root, seg=1)
-    box((.52, .1, .86), (0, -.68, .62), teal, .02, parent=root, seg=1)
-    box((.8, .34, .07), (0, -.78, 1.16), mat('rose'), .02, parent=root, seg=1)
-    for i, z in enumerate((1.62, 2.22, 2.82)):
+    box((.74, .1, 1.36), (0, -.67, .86), trim, .02, parent=root, seg=1)
+    box((.60, .1, 1.26), (0, -.70, .82), teal, .02, parent=root, seg=1)
+    box((.8, .34, .07), (0, -.78, 1.60), mat('rose'), .02, parent=root, seg=1)
+    for z in (2.16, 2.80):
         box((.40, .08, .34), (0, -.66, z), mat('glass'), .02, parent=root, seg=1)
+    for i, z in enumerate((1.16, 1.98, 2.80)):
         box((.08, .40, .34), (.69, 0, z), mat('glass' if i == 1 else 'window'), .02, parent=root, seg=1)
     box((2.3, 2.3, .16), (0, 0, 3.36), teal, .03, parent=root, seg=1)
     for s in (-1, 1):

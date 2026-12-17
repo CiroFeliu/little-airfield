@@ -128,7 +128,7 @@ def plane(parent, open_cowl=True, prop=20, tail_only=False):
 
     w = empty((0, -.05, 2.50), parent=parent)
     loft(wing(3.05, 1.45, .30, 420, 160, .55), [cream, teal, cherry, line], top, w)
-    lettered(w, 2.2, .15, .03, DEEP_INK)
+    lettered(w, 2.15, (0, .135, .03), (.115, 0, 0), (0, .143, -.0138), DEEP_INK)
     for s in (-1, 1):
         tube([(s * .70, -.25, .82), (s * 1.75, -.28, 2.46)], .045, cream, parent, False)
         tube([(s * .70, .22, .84), (s * 1.75, .24, 2.46)], .038, cream, parent, False)

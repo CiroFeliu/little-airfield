@@ -1,7 +1,7 @@
 import numpy as np
 from palette import EMPTY, RAMP, WHITE, bayer
 
-NAMES = ['grass', 'grass_variant', 'apron', 'stand', 'taxiway', 'taxiway_line', 'runway', 'runway_centreline', 'grass_flowers', 'grass_tall', 'apron_cracked', 'apron_worn']
+NAMES = ['grass', 'grass_variant', 'apron', 'stand', 'taxiway', 'taxiway_line', 'runway', 'runway_centreline', 'grass_flowers', 'grass_tall', 'apron_cracked', 'apron_worn', 'runway_edge_north', 'runway_edge_south', 'runway_skid']
 WIDTH, HEIGHT = 32, 16
 TUFT = ['h.h', 'mhm', '.d.']
 TALL = ['.h..h', 'h.hm.', 'mhmmh', '.mdm.']
@@ -71,7 +71,16 @@ def tarmac(name, gx, gy, rng):
     if name == 'taxiway_line':
         tile[(np.abs(gy - 8) < 1.1) & (noise > .06)] = RAMP['mustard'][3]
     if name == 'runway_centreline':
-        tile[(np.abs(gy - 8) < 1.6) & (gx > 2) & (gx < 12)] = WHITE
+        tile[(np.abs(gy - 8) < 1.6) & (noise > .06)] = WHITE
+    if name == 'runway_edge_north':
+        tile[gy < 1] = a[0]
+        tile[(np.abs(gy - 4) < 1.1) & (noise > .06)] = WHITE
+    if name == 'runway_edge_south':
+        tile[gy > 15] = a[0]
+        tile[(np.abs(gy - 12) < 1.1) & (noise > .06)] = WHITE
+    if name == 'runway_skid':
+        for lane in (5, 11):
+            tile[(np.abs(gy - lane) < 1.1) & (bayer(HEIGHT, WIDTH) < .6)] = a[0]
     return tile
 
 

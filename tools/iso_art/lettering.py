@@ -1,62 +1,64 @@
 import json
 import numpy as np
+from PIL import Image
 from palette import EMPTY, WHITE, save
 
-HEIGHT = 5
+HEIGHT = 7
 SPACING = 1
+NARROWEST = .8
 GLYPHS = {
-    'A': '.#. #.# ### #.# #.#',
-    'B': '##. #.# ##. #.# ##.',
-    'C': '.## #.. #.. #.. .##',
-    'D': '##. #.# #.# #.# ##.',
-    'E': '### #.. ##. #.. ###',
-    'F': '### #.. ##. #.. #..',
-    'G': '.### #... #.## #..# .###',
-    'H': '#.# #.# ### #.# #.#',
-    'I': '# # # # #',
-    'J': '..# ..# ..# #.# .#.',
-    'K': '#.# #.# ##. #.# #.#',
-    'L': '#.. #.. #.. #.. ###',
-    'M': '#...# ##.## #.#.# #...# #...#',
-    'N': '##. #.# #.# #.# #.#',
-    'O': '.#. #.# #.# #.# .#.',
-    'P': '##. #.# ##. #.. #..',
-    'Q': '.##. #..# #..# #.#. .#.#',
-    'R': '##. #.# ##. #.# #.#',
-    'S': '.## #.. .#. ..# ##.',
-    'T': '### .#. .#. .#. .#.',
-    'U': '#.# #.# #.# #.# ###',
-    'V': '#.# #.# #.# #.# .#.',
-    'W': '#...# #...# #.#.# ##.## #...#',
-    'X': '#.# #.# .#. #.# #.#',
-    'Y': '#.# #.# .#. .#. .#.',
-    'Z': '### ..# .#. #.. ###',
-    '0': '### #.# #.# #.# ###',
-    '1': '.# ## .# .# .#',
-    '2': '##. ..# .#. #.. ###',
-    '3': '##. ..# .#. ..# ##.',
-    '4': '#.# #.# ### ..# ..#',
-    '5': '### #.. ##. ..# ##.',
-    '6': '.## #.. ### #.# ###',
-    '7': '### ..# .#. .#. .#.',
-    '8': '### #.# ### #.# ###',
-    '9': '### #.# ### ..# ##.',
-    ' ': '.. .. .. .. ..',
-    '-': '.. .. ## .. ..',
-    '/': '..# ..# .#. #.. #..',
-    '.': '. . . . #',
-    '_': '... ... ... ... ###',
-    ':': '. # . # .',
-    ',': '.. .. .. .# #.',
-    "'": '# # . . .',
-    '(': '.# #. #. #. .#',
-    ')': '#. .# .# .# #.',
-    '+': '... .#. ### .#. ...',
-    '#': '.#.#. ##### .#.#. ##### .#.#.',
-    '@': '.###. #.#.# #.### #.... .####',
-    '!': '# # # . #',
-    '?': '##. ..# .#. ... .#.',
-    '…': '..... ..... ..... ..... #.#.#',
+    'A': '### #.# #.# ### #.# #.# #.#',
+    'B': '##. #.# #.# ##. #.# #.# ##.',
+    'C': '### #.. #.. #.. #.. #.. ###',
+    'D': '##. #.# #.# #.# #.# #.# ##.',
+    'E': '### #.. #.. ##. #.. #.. ###',
+    'F': '### #.. #.. ##. #.. #.. #..',
+    'G': '### #.. #.. #.# #.# #.# ###',
+    'H': '#.# #.# #.# ### #.# #.# #.#',
+    'I': '# # # # # # #',
+    'J': '..# ..# ..# ..# ..# #.# ###',
+    'K': '#.# #.# #.# ##. #.# #.# #.#',
+    'L': '#.. #.. #.. #.. #.. #.. ###',
+    'M': '#...# ##.## #.#.# #.#.# #...# #...# #...#',
+    'N': '#..# ##.# ##.# #.## #.## #..# #..#',
+    'O': '### #.# #.# #.# #.# #.# ###',
+    'P': '### #.# #.# ### #.. #.. #..',
+    'Q': '###. #.#. #.#. #.#. #.#. #.#. ####',
+    'R': '##. #.# #.# ##. #.# #.# #.#',
+    'S': '### #.. #.. ### ..# ..# ###',
+    'T': '### .#. .#. .#. .#. .#. .#.',
+    'U': '#.# #.# #.# #.# #.# #.# ###',
+    'V': '#.# #.# #.# #.# #.# #.# .#.',
+    'W': '#...# #...# #...# #.#.# #.#.# ##.## #...#',
+    'X': '#.# #.# #.# .#. #.# #.# #.#',
+    'Y': '#.# #.# #.# .#. .#. .#. .#.',
+    'Z': '### ..# ..# .#. #.. #.. ###',
+    '0': '.#. #.# #.# #.# #.# #.# .#.',
+    '1': '.# ## .# .# .# .# .#',
+    '2': '### ..# ..# ### #.. #.. ###',
+    '3': '### ..# ..# .## ..# ..# ###',
+    '4': '#.# #.# #.# ### ..# ..# ..#',
+    '5': '### #.. #.. ##. ..# ..# ##.',
+    '6': '### #.. #.. ### #.# #.# ###',
+    '7': '### ..# ..# .#. .#. .#. .#.',
+    '8': '### #.# #.# ### #.# #.# ###',
+    '9': '### #.# #.# ### ..# ..# ###',
+    ' ': '.. .. .. .. .. .. ..',
+    '-': '.. .. .. ## .. .. ..',
+    '/': '..# ..# .#. .#. .#. #.. #..',
+    '.': '. . . . . . #',
+    '_': '... ... ... ... ... ... ###',
+    ':': '. . # . # . .',
+    ',': '.. .. .. .. .. .# #.',
+    "'": '# # . . . . .',
+    '(': '.# #. #. #. #. #. .#',
+    ')': '#. .# .# .# .# .# #.',
+    '+': '... ... .#. ### .#. ... ...',
+    '#': '..... .#.#. ##### .#.#. ##### .#.#. .....',
+    '@': '.###. #...# #.### #.#.# #.### #.... .####',
+    '!': '# # # # # . #',
+    '?': '### ..# ..# .## .#. ... .#.',
+    '…': '..... ..... ..... ..... ..... ..... #.#.#',
 }
 
 
@@ -73,38 +75,60 @@ def font():
         strip[:, x:x + width][cells] = WHITE
         table[glyph] = {'x': x, 'width': width}
         x += width + SPACING
-    return strip, {'height': HEIGHT, 'spacing': SPACING, 'fallback': '?', 'glyphs': table}
+    return strip, {'height': HEIGHT, 'spacing': SPACING, 'narrowest': NARROWEST, 'fallback': '?', 'glyphs': table}
 
 
 def measure(text):
     return sum(matrix(g).shape[1] + SPACING for g in text) - SPACING
 
 
-def plate(start, end, ink):
-    x, length = round(start[0]), int(end[0] - start[0])
-    return {'x': x, 'y': round(start[1] - HEIGHT / 2), 'length': length, 'slope': 1, 'ink': ink}
+def plate(centre, right, up, half, ink):
+    centre, right, up = (np.array(p, float) for p in (centre, right, up))
+    right, down = right - centre, centre - up
+    right, down = right * np.sign(right[0]), down * np.sign(down[1])
+    return {
+        'centre': centre.round(2).tolist(),
+        'right': right.round(3).tolist(),
+        'down': down.round(3).tolist(),
+        'length': int(half * 2),
+        'ink': ink,
+    }
 
 
 def fit(text, length):
-    while measure(text) > length:
+    while text and measure(text) * NARROWEST > length:
         text = text[:-1].rstrip('-_./ ')
     return text
 
 
-def place(text, spot):
-    text = fit(text, spot['length'])
-    cursor = (spot['length'] - measure(text)) // 2
-    for glyph in text:
-        cells = matrix(glyph)
-        width = cells.shape[1]
-        drop = (cursor + width // 2) // 2 * spot['slope']
-        yield cells, spot['x'] + cursor, spot['y'] + drop
-        cursor += width + SPACING
-
-
 def mirror(spot, frame_width):
-    end = spot['y'] + spot['length'] // 2 * spot['slope']
-    return {**spot, 'x': frame_width - spot['x'] - spot['length'], 'y': end, 'slope': -spot['slope']}
+    return {
+        **spot,
+        'centre': [frame_width - spot['centre'][0], spot['centre'][1]],
+        'right': [spot['right'][0], -spot['right'][1]],
+        'down': [-spot['down'][0], spot['down'][1]],
+    }
+
+
+def paint(image, text, spot, scale):
+    text = fit(text, spot['length'])
+    width = measure(text)
+    cells = np.zeros((HEIGHT, width), bool)
+    cursor = 0
+    for glyph in text:
+        shape = matrix(glyph)
+        cells[:, cursor:cursor + shape.shape[1]] = shape
+        cursor += shape.shape[1] + SPACING
+    right = np.array(spot['right']) * min(1, spot['length'] / width)
+    inverse = np.linalg.inv(np.column_stack([right, spot['down']]))
+    y, x = np.mgrid[0:image.height, 0:image.width]
+    offset = np.stack([x + .5, y + .5]) / scale - np.array(spot['centre'])[:, None, None]
+    column, row = np.einsum('ij,jyx->iyx', inverse, offset)
+    column, row = np.floor(column + width / 2).astype(int), np.floor(row + HEIGHT / 2).astype(int)
+    inside = (column >= 0) & (column < width) & (row >= 0) & (row < HEIGHT)
+    pixels = np.array(image)
+    pixels[inside & cells[row.clip(0, HEIGHT - 1), column.clip(0, width - 1)]] = (*bytes.fromhex(spot['ink']), 255)
+    return Image.fromarray(pixels, 'RGBA')
 
 
 def write(folder, plates):

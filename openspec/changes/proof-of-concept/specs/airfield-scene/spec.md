@@ -13,6 +13,13 @@ A worktree SHALL be active when it has agents, a build running or waiting, a mis
 - **WHEN** a project has 80 worktrees and 5 of them have agents
 - **THEN** 5 stands are drawn on the apron and the other 75 are parked or stored
 
+### Requirement: The ground reads as an airfield
+Every hangar, shed and the tower SHALL stand wholly on paved ground. A yellow line SHALL join the taxiway to every hangar's door and every stand, and SHALL stay on paved ground. The runway SHALL show its edges, its centreline and the end where take-offs start.
+
+#### Scenario: Several rows of hangars
+- **WHEN** the busy projects need more than one row of hangars
+- **THEN** every hangar has its line to the taxiway, and none crosses the grass
+
 ### Requirement: Hangars for busy projects
 A project SHALL get a full hangar, with its name written on the hangar's sign, when any of its worktrees is active or its `status` failed. Hangars SHALL follow the order `project list` gives. The main checkout's plane SHALL stand in its hangar's doorway when it is active.
 

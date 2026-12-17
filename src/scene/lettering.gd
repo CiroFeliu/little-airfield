@@ -7,8 +7,9 @@ const PLATES := "res://art/iso/plates.json"
 const TRIMMED := "-_./ "
 
 var texture: Texture2D
-var height := 5
+var height := 7
 var spacing := 1
+var narrowest := 1.0
 var fallback := "?"
 var glyphs := {}
 var plates := {}
@@ -18,8 +19,9 @@ static func load_default() -> Lettering:
 	var lettering := Lettering.new()
 	lettering.texture = load(FONT_PATH) if ResourceLoader.exists(FONT_PATH) else null
 	var table: Dictionary = _read(FONT_TABLE)
-	lettering.height = table.get("height", 5)
+	lettering.height = table.get("height", 7)
 	lettering.spacing = table.get("spacing", 1)
+	lettering.narrowest = table.get("narrowest", 1.0)
 	lettering.fallback = table.get("fallback", "?")
 	lettering.glyphs = table.get("glyphs", {})
 	lettering.plates = _read(PLATES)
@@ -53,9 +55,9 @@ func measure(text: String) -> int:
 	return width - spacing
 
 
-func fit(text: String, length: int) -> String:
+func fit(text: String, length: float) -> String:
 	var fitted := text.to_upper()
-	while not fitted.is_empty() and measure(fitted) > length:
+	while not fitted.is_empty() and measure(fitted) * narrowest > length:
 		fitted = fitted.left(fitted.length() - 1)
 		while not fitted.is_empty() and TRIMMED.contains(fitted.right(1)):
 			fitted = fitted.left(fitted.length() - 1)
@@ -63,26 +65,19 @@ func fit(text: String, length: int) -> String:
 
 
 static func mirror(plate: Dictionary, frame_width: int) -> Dictionary:
-	var length := int(plate["length"])
-	var slope := int(plate["slope"])
 	var mirrored := plate.duplicate()
-	mirrored["x"] = frame_width - int(plate["x"]) - length
-	mirrored["y"] = int(plate["y"]) + length / 2 * slope
-	mirrored["slope"] = -slope
+	mirrored["centre"] = [frame_width - plate["centre"][0], plate["centre"][1]]
+	mirrored["right"] = [plate["right"][0], -plate["right"][1]]
+	mirrored["down"] = [-plate["down"][0], plate["down"][1]]
 	return mirrored
 
 
-func place(text: String, plate: Dictionary) -> Array[Dictionary]:
-	var placed: Array[Dictionary] = []
-	var fitted := fit(text, int(plate["length"]))
-	var cursor := (int(plate["length"]) - measure(fitted)) / 2
-	for character in fitted:
-		var glyph := glyph_of(character)
-		var width := int(glyphs[glyph]["width"])
-		var drop := (cursor + width / 2) / 2 * int(plate["slope"])
-		placed.append({"glyph": glyph, "x": int(plate["x"]) + cursor, "y": int(plate["y"]) + drop})
-		cursor += width + spacing
-	return placed
+func surface(fitted: String, plate: Dictionary, frame_top_left: Vector2) -> Transform2D:
+	var width := maxi(measure(fitted), 1)
+	var right := _vector(plate["right"]) * minf(1.0, float(plate["length"]) / width)
+	var down := _vector(plate["down"])
+	var start := _vector(plate["centre"]) - right * width / 2.0 - down * height / 2.0
+	return Transform2D(right, down, frame_top_left + start)
 
 
 func write(canvas: CanvasItem, sprite_name: String, text: String, frame_top_left: Vector2, frame_width: int, mirrored: bool) -> void:
@@ -92,7 +87,20 @@ func write(canvas: CanvasItem, sprite_name: String, text: String, frame_top_left
 	if mirrored:
 		plate = mirror(plate, frame_width)
 	var ink := Color(plate["ink"])
-	for letter in place(text, plate):
-		var entry: Dictionary = glyphs[letter["glyph"]]
+	var fitted := fit(text, plate["length"])
+	write_on(canvas, fitted, surface(fitted, plate, frame_top_left), ink)
+
+
+func write_on(canvas: CanvasItem, text: String, on: Transform2D, ink: Color) -> void:
+	canvas.draw_set_transform_matrix(on)
+	var cursor := 0.0
+	for character in text:
+		var entry: Dictionary = glyphs[glyph_of(character)]
 		var region := Rect2(float(entry["x"]), 0.0, float(entry["width"]), float(height))
-		canvas.draw_texture_rect_region(texture, Rect2(frame_top_left + Vector2(letter["x"], letter["y"]), region.size), region, ink)
+		canvas.draw_texture_rect_region(texture, Rect2(Vector2(cursor, 0.0), region.size), region, ink)
+		cursor += region.size.x + spacing
+	canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+static func _vector(pair: Array) -> Vector2:
+	return Vector2(pair[0], pair[1])

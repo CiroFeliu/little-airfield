@@ -24,15 +24,16 @@ def empty(loc=(0, 0, 0), rot=(0, 0, 0), parent=None, scale=1):
     return o
 
 
-def lettered(parent, half, y, z, ink):
-    PLATES.append(([empty((s * half, y, z), parent=parent) for s in (-1, 1)], ink))
+def lettered(parent, half, loc, right, up, ink):
+    points = [empty(q, parent=parent) for q in (loc, Vector(loc) + Vector(right), Vector(loc) + Vector(up))]
+    PLATES.append((points, half / Vector(right).length, ink))
 
 
-def signboard(root, width, height, loc, ramp, ink):
+def signboard(root, width, height, loc, ramp, ink, cell):
     board = empty(loc, parent=root)
     box((width + .2, .08, height + .2), (0, 0, 0), mat('cream'), .02, parent=board, seg=1)
     box((width, .06, height), (0, -.04, 0), mat(ramp), .005, parent=board, seg=1)
-    lettered(board, width / 2 - .1, -.07, 0, ink)
+    lettered(board, width / 2 - .1, (0, -.07, 0), (cell[0], 0, 0), (0, 0, cell[1]), ink)
 
 
 def mesh(verts, faces, mats, idx=None, parent=None, smooth=True, loc=(0, 0, 0), rot=(0, 0, 0)):

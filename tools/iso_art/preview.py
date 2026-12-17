@@ -4,20 +4,14 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from layout import FOOTPRINTS
-from lettering import mirror, place
+from lettering import mirror, paint
 from tiles import NAMES
 
 ART = Path(__file__).resolve().parents[2] / 'art' / 'iso'
 GRID = 26, 24
 TILE = 16
-PROJECTS = ['LITTLE-AIRFIELD', 'KITE-SHOP', 'ORCHARD', 'TIDES']
-BRANCHES = ['ART-CRAFT', 'FIX-LOGIN', 'SEARCH-2', 'NEW-SIGNS', 'V2.0', 'DARK-MODE']
-
-
-def write(image, text, spot):
-    for glyph, left, top in place(text, spot):
-        for y, x in zip(*np.nonzero(glyph)):
-            image.putpixel((int(left + x), int(top + y)), (*bytes.fromhex(spot['ink']), 255))
+PROJECTS = ['LITTLE-AIRFIELD', 'KITE-SHOP', 'PAPER-BOATS', 'WINDMILL']
+BRANCHES = ['ART-CRAFT', 'FIX-LOGIN', 'SEARCH-2', 'RAIN-GAUGE', 'PAPER-QUEUE', 'DARK-MODE']
 
 
 def sheet(name):
@@ -50,6 +44,7 @@ def scene(scale, path):
             n = NAMES.index(kind(c, r))
             x, y = screen(c * TILE, r * TILE)
             canvas.alpha_composite(tiles.crop((n * 32, 0, n * 32 + 32, 16)), (x - 16, y))
+    canvas = canvas.resize((size[0] * scale, size[1] * scale), Image.NEAREST)
     things = [
         ('tower', 0, 3, 5, 0), ('hangar_open', 0, 8.5, 4.5, 0), ('hangar_closed', 0, 16.5, 4.5, 0), ('shed', 0, 4, 1, 0), ('shed', 0, 23.2, 3, 0),
         ('tail', 0, 8.2, 6.0, 0), ('tail', 0, 9.9, 6.0, 0),
@@ -76,13 +71,14 @@ def scene(scale, path):
                 image = image.crop((frame * w, 0, frame * w + w, h))
             if mirrored:
                 image = image.transpose(Image.FLIP_LEFT_RIGHT)
+            image = image.resize((image.width * scale, image.height * scale), Image.NEAREST)
             if pass_ == 'solid' and name in plates:
-                kind_, texts = ('plane', BRANCHES) if name.startswith('plane') else ('building', PROJECTS)
+                group, texts = ('plane', BRANCHES) if name.startswith('plane') else ('building', PROJECTS)
                 spot = mirror(plates[name], w) if mirrored else plates[name]
-                write(image, texts[written[kind_] % len(texts)], spot)
-                written[kind_] += 1
-            canvas.alpha_composite(image, (x - w // 2, y - h + sum(footprint) // 4))
-    canvas.resize((size[0] * scale, size[1] * scale), Image.NEAREST).save(path)
+                image = paint(image, texts[written[group] % len(texts)], spot, scale)
+                written[group] += 1
+            canvas.alpha_composite(image, ((x - w // 2) * scale, (y - h + sum(footprint) // 4) * scale))
+    canvas.save(path)
 
 
 def contact(scale, path):
