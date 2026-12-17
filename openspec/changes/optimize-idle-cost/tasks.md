@@ -1,6 +1,6 @@
 # Tasks
 
-Nothing is implemented. It starts once the owner approves the paces and `proof-of-concept` is archived.
+Nothing is implemented. The owner has approved the paces. It starts once `proof-of-concept` is archived.
 
 ## 1. Measure again
 

@@ -82,6 +82,8 @@ The poller keeps the last reading of each project with when it was taken. It run
 | 7 projects, 2 of them active | 61 % | 23 % | 11 % |
 | 30 projects and 80 worktrees, 6 active | 130 % | 80 % | 40 % |
 
+The owner accepted that a quiet project takes up to 2 minutes to wake up on screen, or 5 in the background.
+
 Alternatives considered:
 
 - **A longer pause between full rounds.** Simpler, but it delays the agents that matter as much as the projects where nothing happens. Reaching 11 % takes a round every 80 s.
@@ -109,6 +111,5 @@ Two captures of the demo, one with each renderer, looked the same by eye; they w
 
 ## Open Questions
 
-- Are 2 and 5 minutes acceptable for a quiet project to wake up?
 - The `taxilane-feed` spec of `proof-of-concept` says 5 seconds between rounds and the code waits 10. It should be corrected there before archiving.
 - Does Godot report a window fully covered by another one?
