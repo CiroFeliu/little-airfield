@@ -80,7 +80,7 @@ func test_paddle_orange_appears_only_on_the_waiting_mechanic() -> void:
 
 func test_no_image_outside_the_table() -> void:
 	for file_name in DirAccess.get_files_at(ART):
-		if file_name.ends_with(".png"):
+		if file_name.ends_with(".png") and file_name != "icon.png":
 			assert_true(SHEETS.has(file_name), "%s is not in design.md's table" % file_name)
 
 

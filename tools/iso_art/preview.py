@@ -47,7 +47,7 @@ def scene(scale, path):
     canvas = canvas.resize((size[0] * scale, size[1] * scale), Image.NEAREST)
     things = [
         ('tower', 0, 3, 5, 0), ('hangar_open', 0, 8.5, 4.5, 0), ('hangar_closed', 0, 16.5, 4.5, 0), ('shed', 0, 4, 1, 0), ('shed', 0, 23.2, 3, 0),
-        ('tail', 0, 8.2, 6.0, 0), ('tail', 0, 9.9, 6.0, 0),
+        ('tail', 0, 8.19, 5.88, 0), ('tail', 0, 9.25, 5.88, 0),
         ('plane_sw_open', 0, 8.5, 10.5, 0), ('plane_sw', 0, 14.5, 10.5, 0), ('plane_sw_open', 0, 4.8, 13.2, 0),
         ('mechanic_working', 1, 6.9, 12.2, 0), ('mechanic_waiting', 0, 12.6, 13.2, 0), ('mechanic_resting', 0, 17.6, 12.6, 0), ('mechanic_waiting', 1, 10.4, 14.4, 0),
         ('toolbox', 0, 8.1, 13.8, 0), ('cone', 0, 20.6, 14.2, 0), ('cone', 0, 3.6, 10.2, 0),

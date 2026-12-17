@@ -1,6 +1,8 @@
 import props
-from palette import INK, WHITE
+from palette import INK, MASK, WHITE
 from shapes import *
+
+DOOR, LINTEL, FRONT = 3.05, 2.55, -2.75
 
 
 def arch(x, half, eaves, rise):
@@ -8,8 +10,8 @@ def arch(x, half, eaves, rise):
 
 
 def hangar(root, is_open):
-    half, front, back, eaves, rise = 4.1, -2.75, 2.75, 1.75, 1.75
-    door, lintel = 3.05, 2.55
+    half, front, back, eaves, rise = 4.1, FRONT, 2.75, 1.75, 1.75
+    door, lintel = DOOR, LINTEL
     wall, trim, teal = mat('denim'), mat('cream'), mat('teal')
     boards = 30
     step = half * 2 / boards
@@ -61,12 +63,18 @@ def hangar(root, is_open):
             box((.07, .1, .5), (-s * (width / 2 - .22), -.07, 1.2), mat('mustard'), .02, parent=leaf_, seg=1)
 
 
+def doorway(root, x, y):
+    mask = mat(MASK)
+    box((24, .24, 9), (0, FRONT - y - .08, LINTEL - .1 + 4.5), mask, .001, parent=root, seg=1)
+    box((9, .24, 12), (DOOR - .1 - x + 4.5, FRONT - y - .08, 6), mask, .001, parent=root, seg=1)
+
+
 def stock(root):
     props.drum((2.45, -1.3, 0), 'teal', root)
     props.drum((2.5, -.6, 0), 'rose', root)
-    props.crate((-2.35, -1.6, 0), 8, .8, .66, root)
-    props.crate((-2.40, -1.55, .68), -12, .6, .5, root)
-    props.crate((-2.35, -.7, 0), 0, .7, .6, root)
+    props.crate((-2.35, -.7, 0), 8, .8, .66, root)
+    props.crate((-2.40, -.65, .68), -12, .6, .5, root)
+    props.crate((-2.35, .2, 0), 0, .7, .6, root)
 
 
 def shed(root):

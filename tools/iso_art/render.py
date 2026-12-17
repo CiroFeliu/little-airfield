@@ -3,7 +3,7 @@ import bpy
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
-from palette import EMPTY, INK, RAMP, SHADOW, bayer
+from palette import EMPTY, INK, MASK, RAMP, SHADOW, bayer
 
 PPU = 15
 PITCH = math.radians(30)
@@ -76,7 +76,8 @@ def render(size, anchor, ambient=.20, dither=.5, crease=.35):
             hit, _, face, distance = tree.ray_cast(start, look)
             if hit is None:
                 ground = start + look * (start.z / BACK[2])
-                shade[j, i] = tree.ray_cast(ground + overhead * .002, overhead)[0] is not None
+                above = tree.ray_cast(ground + overhead * .002, overhead)[2]
+                shade[j, i] = above is not None and ramps[above] != MASK
                 continue
             n = Vector(normals[face])
             if n.dot(look) > 0:
@@ -98,6 +99,8 @@ def render(size, anchor, ambient=.20, dither=.5, crease=.35):
             k = np.bincount(ramp[j, i][hit]).argmax()
             same = ramp[j, i] == k
             material[j, i], near[j, i] = k, np.median(depth[j, i][same])
+            if names[k] == MASK:
+                continue
             n = normal[j, i][same].mean(0)
             tones = RAMP[names[k]]
             light = ambient + .16 * n[2] - .10 * n[0] + .64 * sun[j, i][same].mean()
@@ -107,10 +110,13 @@ def render(size, anchor, ambient=.20, dither=.5, crease=.35):
                 light = .72
             tone = min(max(light, 0), .999) * (len(tones) - 1) + .55 + (threshold[j, i] - .5) * dither
             out[j, i] = tones[int(min(max(tone, 0), len(tones) - 1))]
+    masked = names.index(MASK) if MASK in names else None
     for j in range(height):
         for i in range(width):
+            if material[j, i] == masked:
+                continue
             for y, x in ((j, i + 1), (j + 1, i), (j, i - 1), (j - 1, i)):
-                if not (0 <= y < height and 0 <= x < width) or material[y, x] < 0:
+                if not (0 <= y < height and 0 <= x < width) or material[y, x] in (-1, masked):
                     continue
                 if material[j, i] < 0:
                     out[j, i] = INK

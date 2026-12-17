@@ -2,7 +2,7 @@
 
 ## Isometric art
 
-Every image under `art/iso/` is made for Little Airfield by the scripts in `tools/iso_art/`, from models and pixel matrices written in those scripts, and is covered by the repository's [Apache-2.0](LICENSE) licence. No asset pack, downloaded model, traced image or image generator is used. Its palette is also made for this project.
+Every image under `art/iso/`, and the app's icon `art/icon.png`, is made for Little Airfield by the scripts in `tools/iso_art/`, from models and pixel matrices written in those scripts, and is covered by the repository's [Apache-2.0](LICENSE) licence. No asset pack, downloaded model, traced image or image generator is used. Its palette is also made for this project.
 
 - Planes: `plane_sw`, `plane_sw_open`, `plane_ne`, `plane_sw_shadow`, `plane_ne_shadow`, `tail`
 - Mechanics: `mechanic_working`, `mechanic_waiting`, `mechanic_resting`
@@ -10,6 +10,7 @@ Every image under `art/iso/` is made for Little Airfield by the scripts in `tool
 - Ground: `tiles`
 - Lettering: `font`, a pixel font drawn letter by letter in `tools/iso_art/lettering.py`
 - Things around: `cone`, `toolbox`, `tree`, `bush`, `drums`, `corner`, `cat`, `pump`, `windsock`
+- App icon: `art/icon.png`, the plane's model on the same ground tiles
 
 The scripts use [Blender](https://www.blender.org)'s Python module (GPL-3.0-or-later) as a tool. It isn't included in the repository or the app, and its licence doesn't cover the images made with it.
 
@@ -21,7 +22,7 @@ To draw them again you need [uv](https://docs.astral.sh/uv/). The folder is opti
 
 ## Flat art
 
-Every image directly under `art/` is drawn for Little Airfield by `tools/draw_sprites.gd`, from pixel matrices written in that script, and is covered by the repository's [Apache-2.0](LICENSE) licence. No asset pack, traced image or third-party sprite is used. The references studied for proportions and gestures are listed in `openspec/changes/proof-of-concept/art-direction.md`; nothing was copied from them.
+Every image directly under `art/`, except `icon.png`, is drawn for Little Airfield by `tools/draw_sprites.gd`, from pixel matrices written in that script, and is covered by the repository's [Apache-2.0](LICENSE) licence. No asset pack, traced image or third-party sprite is used. The references studied for proportions and gestures are listed in `openspec/changes/proof-of-concept/art-direction.md`; nothing was copied from them.
 
 - `art/mechanic_working.png`, `art/mechanic_waiting.png`, `art/mechanic_resting.png`
 - `art/plane_south.png`, `art/plane_south_open.png`, `art/plane_east.png`, `art/plane_shadow_east.png`

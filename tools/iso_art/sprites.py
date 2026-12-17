@@ -3,6 +3,7 @@ import numpy as np
 import buildings
 import decor
 import handmade
+import icon
 import lettering
 import people
 import props
@@ -10,30 +11,37 @@ import tiles
 from layout import FOOTPRINTS
 from palette import COLOURS, EMPTY, INK, RAMP, WHITE, reduce, save
 from plane import plane
-from render import project, render
+from render import PPU, project, render
 from shapes import PLATES, Vector, bpy, empty
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / 'art' / 'iso'
+ICON = ROOT / 'art' / 'icon.png'
 COLOUR_LIMIT = 64
 PLANE_SCALE = .86
+STORED_SCALE = .74
+ICON_SCALE = 1.12
 TOWER_SCALE = 1.6
 SOUTH, NORTH = -45, 135
+GROUND_PX = PPU * 2 ** -.5
+TAIL_SPOT = 12 / GROUND_PX, -22 / GROUND_PX
 
 
 def anchor(size, footprint):
     return size[1] - sum(footprint) // 4
 
 
-def plane_frame(heading, propeller, cowl=False):
-    root = empty((0, 0, 0), (0, 0, heading), scale=PLANE_SCALE)
+def plane_frame(heading, propeller, cowl=False, scale=PLANE_SCALE):
+    root = empty((0, 0, 0), (0, 0, heading), scale=scale)
     wheels = empty((0, -.98, 0), (5.5, 0, 0), root)
     plane(empty((0, .58, 0), parent=wheels), cowl, propeller)
 
 
 def tail_frame():
-    root = empty((0, 0, 0), (0, 0, NORTH), scale=PLANE_SCALE)
-    plane(empty((0, -2.6, -.75), parent=root), False, tail_only=True)
+    root = empty((0, 0, 0), (0, 0, NORTH), scale=STORED_SCALE)
+    wheels = empty((0, -3.3, 0), (-6, 0, 0), root)
+    plane(empty((0, .78, 0), parent=wheels), False, stored=True)
+    buildings.doorway(empty((0, 0, 0), (0, 0, SOUTH)), *TAIL_SPOT)
 
 
 def eyes(ix, size, row):
@@ -81,6 +89,8 @@ FRAMES = {
     'toolbox': [lambda: props.toolbox((0, 0, 0), 18)],
 }
 
+FLAT = {'tail': 0}
+
 
 def draw(name, plates):
     size, footprint = FOOTPRINTS[name]
@@ -91,7 +101,7 @@ def draw(name, plates):
         people.FACES.clear()
         PLATES.clear()
         build()
-        ix, shadow, _ = render(size, row)
+        ix, shadow, _ = render(size, row, dither=FLAT.get(name, .5))
         eyes(ix, size, row)
         if PLATES:
             plates[name] = plate(size, row)
@@ -102,7 +112,7 @@ def draw(name, plates):
         shadows.append(shadow)
     if name in ('plane_sw', 'plane_ne'):
         return {name: np.hstack(solid), f'{name}_shadow': shadows[0]}
-    if name == 'plane_sw_open' or name == 'tail':
+    if name == 'plane_sw_open':
         return {name: np.hstack(solid)}
     return {name: np.hstack([np.where(ix == EMPTY, shadow, ix) for ix, shadow in zip(solid, shadows)])}
 
@@ -118,6 +128,7 @@ def main():
     for name, ix in drawn.items():
         save(np.vectorize(lambda v: merged.get(v, v))(ix), OUTPUT / f'{name}.png')
     lettering.write(OUTPUT, plates)
+    icon.write(ICON, lambda: plane_frame(SOUTH, 20, scale=ICON_SCALE))
 
 
 if __name__ == '__main__':

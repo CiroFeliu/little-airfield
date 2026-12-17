@@ -22,6 +22,7 @@ The owner chose it after rejecting two earlier tries (sprites drawn with rectang
 - **Ramps** (`palette.py`) shift in hue: shadows go to plum, highlights to cream. No pure greys and no black; the ink is `15111f`.
 - **Orange is reserved** for the paddles (`e2520f`, `ff7a12`, `ffa32e`). No other sprite uses those colours.
 - **Planes** are cream over teal with a cherry line: the lightest thing on the field.
+- **Stored planes** show only their tail, lit at the door against a dark fuselage: the fin is mostly light teal and a bit taller, the plane a bit smaller, without dither. At this size the real livery is a shapeless lump.
 - **People set the scale** of buildings: a door is taller than a mechanic, and the tower is the tallest thing on the field.
 - **Frames** move by a few pixels, except the paddles, which swing wide.
 - **No text** baked into the sprites. Names are written by the scene on blank plates, with the font of "Lettering".

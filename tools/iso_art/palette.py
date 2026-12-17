@@ -5,6 +5,7 @@ RAMPS = {
     'cream': '54405f 8a6a80 bf9290 e8bf9f fbe0b6 fff6da',
     'creamD': '3a2c4c 6f5470 a87d86 d0a08c e8bf9f fbe0b6',
     'teal': '17283a 1d4352 2b666f 468d8a 7dbca8 c3e3c0',
+    'mint': '468d8a 7dbca8 7dbca8 c3e3c0',
     'cherry': '3b1a33 6b1f3b a83045 d9525250 f08a6c'.replace('5250', '52'),
     'mustard': '5a3438 93592f c98d35 eebd4c ffe38a',
     'wood': '3a2433 653a3b 96583f c48653 e8b878 fbdc9f',
@@ -37,6 +38,7 @@ RAMPS = {
 }
 EMPTY = 65535
 SHADOW = 65534
+MASK = 'mask'
 SHADOW_RGBA = (42, 32, 64, 110)
 INDEX = {}
 COLOURS = []
@@ -86,10 +88,14 @@ def reduce(ix, n, keep=()):
     return to
 
 
-def save(ix, path):
+def picture_of(ix):
     out = np.zeros((*ix.shape, 4), np.uint8)
     solid = ix < SHADOW
     out[solid, :3] = np.array(COLOURS, np.uint8)[ix[solid]]
     out[solid, 3] = 255
     out[ix == SHADOW] = SHADOW_RGBA
-    Image.fromarray(out, 'RGBA').save(path)
+    return Image.fromarray(out, 'RGBA')
+
+
+def save(ix, path):
+    picture_of(ix).save(path)

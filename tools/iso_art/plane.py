@@ -40,8 +40,10 @@ def groove(d, w=.014, depth=-.014):
     return depth if abs(d) < w else 0
 
 
-def plane(parent, open_cowl=True, prop=20, tail_only=False):
-    cream = mat(CREAM)
+def plane(parent, open_cowl=True, prop=20, stored=False):
+    cream = mat('creamD' if stored else CREAM)
+    tail = mat('white' if stored else CREAM)
+    tips = mat('mint' if stored else TEAL)
     teal = mat(TEAL)
     deep = mat(DEEP)
     cherry = mat(CHERRY)
@@ -55,8 +57,8 @@ def plane(parent, open_cowl=True, prop=20, tail_only=False):
 
     def body(p, n):
         x, y, z = p
-        if tail_only and y < 1.75:
-            return -1, 0
+        if stored and y < 1.9:
+            return 5, 0
         if open_cowl and -2.12 < y < -1.12 and z > 1.36:
             return -1, 0
         wave = 1.3 + .10 * math.sin((y + .6) * .9)
@@ -77,30 +79,33 @@ def plane(parent, open_cowl=True, prop=20, tail_only=False):
 
     loft(hull([(-2.34, .26, 1.50, .98, 2.1), (-2.27, .44, 1.66, .84, 2.2), (-2.05, .58, 1.77, .73, 2.4), (-1.5, .67, 1.84, .64, 2.6),
                (-1.0, .71, 1.88, .60, 2.7), (0, .73, 1.92, .58, 2.8), (.9, .62, 1.88, .68, 2.6), (1.8, .40, 1.76, .92, 2.4),
-               (2.6, .20, 1.66, 1.16, 2.2), (2.95, .07, 1.60, 1.30, 2)], 420, 220), [cream, teal, cherry, deep, line], body, parent)
+               (2.6, .20, 1.66, 1.16, 2.2), (2.95, .07, 1.60, 1.30, 2)], 420, 220), [cream, teal, cherry, deep, line, dark], body, parent)
 
     def tailp(p, n):
         return (1 if abs(p[0]) > .86 else 0), (groove(p[1] - .22) if abs(p[0]) > .12 else 0)
 
     t = empty((0, 2.55, 1.55), parent=parent)
-    loft(wing(1.18, .82, .15, 160, 80, .4), [cream, teal], tailp, t)
+    loft(wing(1.18, .82, .15, 160, 80, .4), [tail, tips], tailp, t)
 
-    fin = []
+    fin, rise = [], 1.25 if stored else 1
+    livery = 1.92 if stored else 2.2
     for h, y0, y1, th in spline([(1.5, 1.75, 3.05, .05), (1.75, 2.0, 3.12, .075), (2.15, 2.28, 3.16, .07), (2.5, 2.44, 3.12, .06), (2.66, 2.58, 3.0, .04), (2.71, 2.72, 2.88, .012)], 90):
         a = np.linspace(0, 2 * np.pi, 80, endpoint=False)
-        fin.append(np.stack([th * np.sin(a) * 1.1, (y0 + y1) / 2 - (y1 - y0) / 2 * np.cos(a), np.full(80, h)], 1))
+        fin.append(np.stack([th * np.sin(a) * 1.1, (y0 + y1) / 2 - (y1 - y0) / 2 * np.cos(a), np.full(80, 1.5 + (h - 1.5) * rise)], 1))
 
     def finp(p, n):
-        m = 1 if p[2] > 2.28 else 2 if p[2] > 2.2 else 0
+        h = 1.5 + (p[2] - 1.5) / rise
+        m = 1 if h > livery + .08 else 2 if h > livery else 0
         return m, groove(p[1] - 2.78) if p[2] > 1.7 else 0
 
-    loft(fin, [cream, teal, cherry], finp, parent)
+    loft(fin, [tail, tips, cherry], finp, parent)
 
     tube([(0, 2.5, 1.2), (0, 2.75, .86)], .045, steel, parent, False)
     wheel(.15, .11, (0, 2.8, .80), parent, rubber, steel, steel)
 
-    if tail_only:
+    if stored:
         return
+
     def cabin(p, n):
         x, y, z = p
         s = 1

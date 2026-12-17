@@ -116,7 +116,7 @@ Alternative considered: real-time 3D in Godot (low-resolution orthographic camer
 | `art/iso/hangar_closed.png` | 160×136 | 1 | 96×64 | Doors shut |
 | `art/iso/shed.png` | 64×64 | 1 | 32×32 | Small closed shed |
 | `art/iso/tower.png` | 96×150 | 1 | 48×48 | Control tower |
-| `art/iso/tail.png` | 40×32 | 1 | 8×8 | A tail fin in a dark doorway |
+| `art/iso/tail.png` | 40×32 | 1 | 8×8 | A stored plane's tail seen from behind, cut by the hangar's lintel and right door, with its shadow |
 | `art/iso/cone.png` | 16×20 | 1 | 8×8 | Warning cone |
 | `art/iso/toolbox.png` | 24×24 | 1 | 8×8 | Open toolbox |
 | `art/iso/tree.png` | 40×56 | 1 | 16×16 | Round tree |
@@ -127,6 +127,10 @@ Alternative considered: real-time 3D in Godot (low-resolution orthographic camer
 | `art/iso/pump.png` | 24×36 | 1 | 8×8 | Fuel pump |
 | `art/iso/windsock.png` | 56×56 | 4 | 8×8 | Windsock moving |
 | `art/iso/font.png` | 7 px tall | 1 | none | Pixel font, white, to be tinted; its table is `art/iso/font.json` |
+
+`tail.png` is traced with the open hangar's front wall in place, so it only fits at `TAIL_SLOTS` (ground px from the hangar's left corner) and 10 ground px behind its front. The first slot is the one by the right door, `TAIL_SPOT` in `sprites.py`: it fills first, because each tail hides the cut of the one to its left. Moving the slots or the doorway means drawing it again.
+
+`art/icon.png` is the app's icon, 1024×1024: the plane on the runway at 8 screen pixels per art pixel, inside macOS's rounded square (824 px, radius 185). The export preset and the window use it. It keeps the pipeline's full palette, so the 64-colour limit doesn't cover it.
 
 #### Names written on the sprites
 

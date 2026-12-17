@@ -44,6 +44,18 @@ func test_every_sheet_has_its_frame_size_and_count() -> void:
 		assert_eq(image.get_size(), Vector2i(frame.x * SHEETS[file_name][1], frame.y), file_name)
 
 
+func test_the_app_icon_is_a_rounded_square_used_by_the_app_and_its_export() -> void:
+	var path := "res://art/icon.png"
+	var icon := Image.load_from_file(ProjectSettings.globalize_path(path))
+	assert_eq(icon.get_size(), Vector2i(1024, 1024))
+	assert_eq(icon.get_pixel(0, 0).a, 0.0, "the corner is clear")
+	assert_eq(icon.get_pixel(512, 512).a, 1.0, "the middle is filled")
+	assert_eq(ProjectSettings.get_setting("application/config/icon"), path)
+	var presets := ConfigFile.new()
+	assert_eq(presets.load("res://export_presets.cfg"), OK)
+	assert_eq(presets.get_value("preset.0.options", "application/icon"), path)
+
+
 func test_every_frame_draws_something_and_none_repeats() -> void:
 	for file_name in SHEETS:
 		var image := _load(file_name)

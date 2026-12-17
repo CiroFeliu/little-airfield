@@ -117,3 +117,10 @@ func test_thirty_projects_and_eighty_worktrees_fit_a_small_window() -> void:
 	assert_eq(count, 100)
 	var layout := AirfieldLayout.build(StandMapper.map(F.airfield(projects)))
 	assert_true(layout.size.x <= 1280 and layout.size.y <= 720, "size %s" % layout.size)
+
+
+func test_every_stored_tail_is_drawn_after_its_hangar() -> void:
+	var size: Vector2i = IsoSprite.TABLE["hangar_open"][2]
+	var hangar := Iso.depth(Vector2(size) / 2.0)
+	for slot in Airfield.TAIL_SLOTS:
+		assert_true(Iso.depth(Vector2(slot, size.y - 10)) > hangar, "the tail at %d ties with its hangar" % slot)
