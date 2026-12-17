@@ -45,6 +45,7 @@
 - [x] 6.2 Render every sprite of the isometric table into `art/iso/` from the art pipeline (art session); verify the art test checks sizes and frames against the table
 - [x] 6.3 Taxi, holding line and take-off along the isometric runway, with the plane mirrored to face where it moves and a shadow under the take-off; verify in demo captures
 - [ ] 6.4 Labels placed from projected anchors; verify they stay readable and fitted in a capture with the live data
+- [x] 6.5 Draw the pixel font and leave blank plates for names on the planes' wings, the hangars and the shed (art session); verify a test that every plate is clear and contrasts with its ink, and look at the sample scene with names written on it
 
 ## 7. Click to open a worktree
 

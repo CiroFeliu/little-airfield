@@ -1,0 +1,44 @@
+{
+	"plane_sw": {
+		"x": 19,
+		"y": 13,
+		"length": 40,
+		"slope": 1,
+		"ink": "17283a"
+	},
+	"plane_sw_open": {
+		"x": 19,
+		"y": 13,
+		"length": 40,
+		"slope": 1,
+		"ink": "17283a"
+	},
+	"plane_ne": {
+		"x": 29,
+		"y": 8,
+		"length": 40,
+		"slope": 1,
+		"ink": "17283a"
+	},
+	"hangar_open": {
+		"x": 14,
+		"y": 54,
+		"length": 65,
+		"slope": 1,
+		"ink": "fff6da"
+	},
+	"hangar_closed": {
+		"x": 14,
+		"y": 54,
+		"length": 65,
+		"slope": 1,
+		"ink": "fff6da"
+	},
+	"shed": {
+		"x": 4,
+		"y": 29,
+		"length": 27,
+		"slope": 1,
+		"ink": "15111f"
+	}
+}

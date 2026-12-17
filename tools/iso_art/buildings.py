@@ -1,4 +1,5 @@
 import props
+from palette import INK, WHITE
 from shapes import *
 
 
@@ -38,16 +39,12 @@ def hangar(root, is_open):
             for d in (-.21, .21):
                 box((.06, .34, .44), (s * (half + .07), y + d, 1.02), mat('window'), .01, parent=root, seg=1)
     box((door * 2 + .5, .24, .2), (0, front - .08, lintel), trim, .02, parent=root, seg=1)
-    sign = empty((0, front - .12, 3.02), (-6, 0, 0), root)
-    box((1.9, .08, .46), (0, 0, 0), teal, .03, parent=sign, seg=1)
-    box((1.1, .05, .10), (0, -.05, .04), mat('white'), .01, parent=sign, seg=1)
-    box((.13, .05, .32), (0, -.05, 0), mat('white'), .01, parent=sign, seg=1)
-    box((.42, .05, .08), (0, -.05, -.14), mat('white'), .01, parent=sign, seg=1)
-    for s in (-1, 1):
-        lamp = empty((s * 1.75, front - .30, 2.86), parent=root)
+    signboard(root, 6.4, .78, (0, front - .34, 3.08), 'board', WHITE)
+    for s in (-1, 0, 1):
+        lamp = empty((s * 2.1, front - .56, 4.02), parent=root)
         lathe([(.02, .12), (.09, .10), (.19, 0)], (0, 0, 0), teal, parent=lamp)
         ball(.11, (0, 0, -.04), mat('lamp'), parent=lamp)
-        tube([(0, .25, .12), (0, 0, .16), (0, 0, .1)], .025, mat('dark'), lamp, False)
+        tube([(0, .18, -.4), (0, .18, .22), (0, 0, .22), (0, 0, .1)], .035, mat('cream'), lamp, False)
     if is_open:
         stock(root)
     panels = (-1, 1)
@@ -95,6 +92,7 @@ def shed(root):
     box((.07, .56, .42), (half + .07, 0, .68), mat('glass'), .01, parent=root, seg=1)
     box((.08, .05, .42), (half + .09, 0, .68), trim, .01, parent=root, seg=1)
     props.plant((.72, -half - .28, 0), root, 5, .55)
+    signboard(root, 2.8, .64, (.14, -half - .30, 1.40), 'plank', INK)
 
 
 def tower(root):

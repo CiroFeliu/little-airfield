@@ -23,7 +23,15 @@ The owner chose it after rejecting two earlier tries (sprites drawn with rectang
 - **Orange is reserved** for the paddles (`e2520f`, `ff7a12`, `ffa32e`). No other sprite uses those colours.
 - **Planes** are cream over teal with a cherry line: the lightest thing on the field.
 - **Frames** move by a few pixels, except the paddles, which swing wide.
-- **No text** in the sprites.
+- **No text** baked into the sprites. Names are written by the scene on blank plates, with the font of "Lettering".
+
+## Lettering
+
+Names belong to the things they name: painted on the wing, on the board over the hangar doors, on the plank of a shed.
+
+- **The font** is drawn pixel by pixel in `lettering.py`: capitals 5 px tall, most of them 3 px wide, `M` and `W` 5. Capitals only, because lower case at this size needs descenders and the plates have no room for them.
+- **Letters stay upright** and each whole letter steps down the 1:2 line. Shearing the letters themselves breaks their strokes at this size and they stop being readable.
+- **Inks**: cream on the hangar's dark teal board, ink on the shed's plank, the darkest teal of the livery on the wing.
 
 ## The three mechanics
 
