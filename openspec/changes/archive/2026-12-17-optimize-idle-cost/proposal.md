@@ -6,11 +6,9 @@ Little Airfield is meant to stay open all day in the background. Measured on the
 
 ## What Changes
 
-Nothing here is implemented yet: this is the study and the plan. In order of gain against cost:
+**Read each project at its own pace.** Projects with something happening are read often, quiet ones rarely, and everything slows down while the window isn't in front. Nothing is read while the window is minimised.
 
-1. **Read each project at its own pace.** Projects with something happening are read often, quiet ones rarely, and everything slows down while the window isn't in front. Nothing is read while the window is minimised.
-2. **Stop redrawing what doesn't move.** One retained node per thing, and the ground painted once into a texture. The airfield looks the same.
-3. **Possibly, the compatibility renderer.** It takes about a third less memory. It needs a cleaner CPU measurement first.
+The study also found what Godot's drawing costs. That part, one retained node per thing, the ground painted into a texture and possibly the compatibility renderer, became its own change, `redraw-only-what-changes`, so both can be built at the same time.
 
 The largest gain is out of reach from here: one Taxilane command that reads every project at once, or keeps running and prints changes. It's recorded under "Gaps found in Taxilane" in [AGENTS.md](../../../AGENTS.md).
 
@@ -22,16 +20,16 @@ None.
 
 ### Modified Capabilities
 
-- `taxilane-feed`: how often each project is read.
-- `airfield-scene`: what is drawn again on each frame.
+- `taxilane-feed`: how often each project is read, and nothing while the window is minimised.
 
 ## Impact
 
-- `src/feed/feed_poller.gd`, `src/feed/feed_round.gd`, `src/scene/live_feed.gd`, `src/scene/main.gd` and `src/scene/airfield.gd`; `project.godot` if the renderer changes.
+- `src/feed/feed_poller.gd`, `src/feed/feed_round.gd`, `src/scene/live_feed.gd` and `src/scene/main.gd`.
 - A quiet project that becomes active can take up to 2 minutes to show it, or 5 with the window in the background. Today it takes one round.
-- It builds on `proof-of-concept`, which has to be archived first.
+- It builds on `keep-last-reading`, which adds the last good reading of each project to the poller.
 
 ## Out of Scope
 
 - Any change to Taxilane, or reading its files or the repositories' Git data directly.
 - The art and its pipeline.
+- What Godot draws on each frame, which is `redraw-only-what-changes`.

@@ -6,7 +6,8 @@ const MARGIN := 16
 const TOWER_SIZE := Vector2i(48, 64)
 const HANGAR_SIZE := Vector2i(96, 64)
 const SHED_SIZE := Vector2i(32, 32)
-const SHED_PITCH := Vector2i(56, 48)
+const SHED_PITCH := Vector2i(72, 48)
+const SHED_CLEARANCE := 48
 const PLANE_SIZE := Vector2i(48, 32)
 const STAND_SIZE := Vector2i(64, 80)
 const STANDS_PER_ROW := 4
@@ -59,7 +60,7 @@ static func build(view: AirfieldView) -> AirfieldLayout:
 	for index in view.sheds.size():
 		var cell := Vector2i(index % sheds_per_row, index / sheds_per_row)
 		layout.sheds.append(Rect2i(Vector2i(MARGIN, MARGIN) + cell * SHED_PITCH, SHED_SIZE))
-	var top := snap_up(MARGIN + ceili(view.sheds.size() / float(sheds_per_row)) * SHED_PITCH.y)
+	var top := MARGIN if view.sheds.is_empty() else snap_up(MARGIN + (ceili(view.sheds.size() / float(sheds_per_row)) - 1) * SHED_PITCH.y + SHED_SIZE.y + SHED_CLEARANCE)
 	layout.tower = Rect2i(Vector2i(MARGIN, top + HANGAR_SIZE.y), TOWER_SIZE)
 	var apron_bottom := top + HANGAR_SIZE.y + GAP
 	var taxiway_top := 0

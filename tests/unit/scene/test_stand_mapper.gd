@@ -222,3 +222,92 @@ func test_merged_takes_off_once_its_agents_leave() -> void:
 	after.merged = true
 	var view := StandMapper.map(F.single(after), F.single(before))
 	assert_eq(view.all_stands()[0].plane, PlaneState.TAKING_OFF)
+
+
+func _stale(project: ProjectModel, reason: String) -> ProjectModel:
+	project.problem = reason
+	project.read_at = 1700000000
+	return project
+
+
+func test_a_stale_project_stays_an_open_hangar_with_its_reason() -> void:
+	var project := _stale(F.project("alpha", [F.busy("/a-1")] as Array[WorktreeModel]), "timed out")
+	var view := StandMapper.map(F.airfield([project] as Array[ProjectModel]))
+	assert_eq(view.hangars.size(), 1)
+	assert_false(view.hangars[0].closed)
+	assert_true(view.hangars[0].stale)
+	assert_eq(view.hangars[0].stands.size(), 1)
+	assert_eq(view.hangars[0].stands[0].mechanics, [Look.WORKING] as Array[Look])
+	assert_true(view.hangars[0].reason.begins_with("timed out, last read at "))
+
+
+func test_a_stale_quiet_project_is_a_hangar_not_a_shed() -> void:
+	var project := _stale(F.project("alpha", [F.worktree("/a-1")] as Array[WorktreeModel]), "timed out")
+	var view := StandMapper.map(F.airfield([project] as Array[ProjectModel]))
+	assert_eq(view.hangars.size(), 1)
+	assert_true(view.sheds.is_empty())
+
+
+func test_a_project_never_read_is_closed() -> void:
+	var project := F.project("alpha", [] as Array[WorktreeModel])
+	project.problem = "timed out"
+	var hangar := StandMapper.map(F.airfield([project] as Array[ProjectModel])).hangars[0]
+	assert_true(hangar.closed)
+	assert_false(hangar.stale)
+	assert_eq(hangar.reason, "timed out")
+
+
+func test_stale_reason_gives_the_local_time_of_the_reading() -> void:
+	assert_eq(StandMapper.stale_reason("timed out", 0, 0), "timed out, last read at 00:00")
+	assert_eq(StandMapper.stale_reason("exit code 1", 3600 * 13 + 60 * 7, 60), "exit code 1, last read at 14:07")
+
+
+func _reading(merged: bool) -> AirfieldModel:
+	var item := F.worktree("/a-1")
+	item.merged = merged
+	return F.airfield([F.project("alpha", [F.main_worktree("/a"), item] as Array[WorktreeModel])] as Array[ProjectModel])
+
+
+func _failed_reading() -> AirfieldModel:
+	var failed := F.project("alpha", [] as Array[WorktreeModel])
+	failed.problem = "timed out"
+	return F.airfield([failed] as Array[ProjectModel])
+
+
+func _plane_of(view: AirfieldView, key: String) -> int:
+	for stand in view.all_stands():
+		if stand.key == key:
+			return stand.plane
+	return -1
+
+
+func test_a_take_off_across_a_failed_reading_happens_once() -> void:
+	var memory := ReadingMemory.new()
+	var history := PreviousReadings.new()
+	var rounds: Array[AirfieldModel] = [_reading(false), _failed_reading(), _reading(true), _failed_reading(), _reading(true)]
+	var take_offs := 0
+	for fresh in rounds:
+		var model := memory.remember(fresh)
+		if _plane_of(StandMapper.map(model, history.before(model)), "/a-1") == PlaneState.TAKING_OFF:
+			take_offs += 1
+	assert_eq(take_offs, 1)
+
+
+func test_a_take_off_lasts_while_other_projects_are_read() -> void:
+	var memory := ReadingMemory.new()
+	var history := PreviousReadings.new()
+	var quiet := F.project("bravo", [F.main_worktree("/b")] as Array[WorktreeModel])
+	memory.remember_list(F.airfield([F.project("alpha", [] as Array[WorktreeModel]), quiet] as Array[ProjectModel]))
+	memory.remember_status(_reading(false).projects[0])
+	memory.remember_status(quiet)
+	history.before(memory.model())
+	memory.remember_status(_reading(true).projects[0])
+	var states: Array[int] = []
+	for step in 3:
+		var model := memory.model()
+		states.append(_plane_of(StandMapper.map(model, history.before(model)), "/a-1"))
+		memory.remember_status(F.project("bravo", [F.main_worktree("/b")] as Array[WorktreeModel]))
+	assert_eq(states, [PlaneState.TAKING_OFF, PlaneState.TAKING_OFF, PlaneState.TAKING_OFF] as Array[int])
+	memory.remember_status(_reading(true).projects[0])
+	var model := memory.model()
+	assert_eq(_plane_of(StandMapper.map(model, history.before(model)), "/a-1"), -1)

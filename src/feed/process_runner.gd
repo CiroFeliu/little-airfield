@@ -10,7 +10,7 @@ var timeout_msec: int = 20000
 var _stop_requested: bool = false
 
 
-func run(arguments: PackedStringArray, working_dir: String) -> CommandResult:
+func run(arguments: PackedStringArray, working_dir: String, timeout_override_msec: int = 0) -> CommandResult:
 	if arguments.is_empty() or _stop_requested:
 		return CommandResult.not_started()
 	var command := arguments[0]
@@ -22,7 +22,7 @@ func run(arguments: PackedStringArray, working_dir: String) -> CommandResult:
 	var process := OS.execute_with_pipe(command, command_arguments, false)
 	if process.is_empty():
 		return CommandResult.not_started()
-	return _wait(process)
+	return _wait(process, timeout_override_msec if timeout_override_msec > 0 else timeout_msec)
 
 
 func request_stop() -> void:
@@ -33,7 +33,7 @@ func clear_stop() -> void:
 	_stop_requested = false
 
 
-func _wait(process: Dictionary) -> CommandResult:
+func _wait(process: Dictionary, limit_msec: int) -> CommandResult:
 	var pid: int = process["pid"]
 	var stdout_pipe: FileAccess = process["stdio"]
 	var stderr_pipe: FileAccess = process["stderr"]
@@ -51,7 +51,7 @@ func _wait(process: Dictionary) -> CommandResult:
 			OS.kill(pid)
 			result.stopped = true
 			break
-		if Time.get_ticks_msec() - started_at > timeout_msec:
+		if Time.get_ticks_msec() - started_at > limit_msec:
 			OS.kill(pid)
 			result.timed_out = true
 			break

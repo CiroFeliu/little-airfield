@@ -1,6 +1,8 @@
 class_name CommandResult
 extends RefCounted
 
+const TIMED_OUT := "timed out"
+
 var started: bool = true
 var timed_out: bool = false
 var stopped: bool = false
@@ -19,7 +21,7 @@ func failure_reason() -> String:
 	if stopped:
 		return "stopped"
 	if timed_out:
-		return "timed out"
+		return TIMED_OUT
 	var line := first_line(stderr)
 	if line.is_empty():
 		return "exit code %d" % exit_code

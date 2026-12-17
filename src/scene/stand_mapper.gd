@@ -13,8 +13,9 @@ static func map(model: AirfieldModel, previous: AirfieldModel = null) -> Airfiel
 		var project := model.projects[project_index]
 		var hangar := AirfieldView.HangarView.new()
 		hangar.name = project.name
-		hangar.closed = project.problem != ""
-		hangar.reason = project.problem
+		hangar.closed = project.problem != "" and project.read_at == 0
+		hangar.stale = project.problem != "" and project.read_at > 0
+		hangar.reason = stale_reason(project.problem, project.read_at, _time_zone_bias()) if hangar.stale else project.problem
 		for worktree in project.worktrees:
 			var stand := _stand(worktree, unmerged_before)
 			if stand.plane == PlaneState.DEPARTED:
@@ -29,7 +30,7 @@ static func map(model: AirfieldModel, previous: AirfieldModel = null) -> Airfiel
 				view.runway.append(stand)
 			elif stand.plane == PlaneState.HOLDING:
 				waiting.append({"stand": stand, "place": worktree.build_waiting, "project": project_index, "path": worktree.path})
-		if hangar.closed or not hangar.stands.is_empty():
+		if hangar.closed or hangar.stale or not hangar.stands.is_empty():
 			view.hangars.append(hangar)
 		else:
 			var shed := AirfieldView.ShedView.new()
@@ -42,6 +43,15 @@ static func map(model: AirfieldModel, previous: AirfieldModel = null) -> Airfiel
 		stand.holding_position = index
 		view.holding.append(stand)
 	return view
+
+
+static func stale_reason(problem: String, read_at: int, bias_minutes: int) -> String:
+	var local := Time.get_time_dict_from_unix_time(read_at + bias_minutes * 60)
+	return "%s, last read at %02d:%02d" % [problem, local["hour"], local["minute"]]
+
+
+static func _time_zone_bias() -> int:
+	return int(Time.get_time_zone_from_system().get("bias", 0))
 
 
 static func look_of(state: AgentModel.State) -> AirfieldView.Look:
