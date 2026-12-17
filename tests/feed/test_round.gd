@@ -103,3 +103,20 @@ func test_project_without_repository_is_not_read() -> void:
 	var airfield := FeedRound.run_round(runner, TAXILANE)
 	assert_eq(airfield.projects[0].problem, FeedRound.NO_REPOSITORY)
 	assert_eq(runner.calls().size(), 1)
+
+
+func test_status_gets_ninety_seconds_and_project_list_the_runner_default() -> void:
+	var runner := _runner()
+	FeedRound.run_round(runner, TAXILANE)
+	var calls := runner.calls()
+	assert_eq(calls[0]["timeout_msec"], 0)
+	assert_eq(calls[1]["timeout_msec"], 90000)
+
+
+func test_status_timeout_from_the_environment() -> void:
+	assert_eq(FeedRound.status_timeout_msec(""), 90000)
+	assert_eq(FeedRound.status_timeout_msec("180"), 180000)
+	assert_eq(FeedRound.status_timeout_msec(" 45 "), 45000)
+	assert_eq(FeedRound.status_timeout_msec("0"), 90000)
+	assert_eq(FeedRound.status_timeout_msec("-5"), 90000)
+	assert_eq(FeedRound.status_timeout_msec("soon"), 90000)

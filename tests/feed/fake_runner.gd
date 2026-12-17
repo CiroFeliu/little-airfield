@@ -23,8 +23,8 @@ static func read_fixture(fixture: String) -> String:
 	return FileAccess.get_file_as_string(FIXTURES + fixture)
 
 
-func run(arguments: PackedStringArray, working_dir: String) -> CommandResult:
-	var call := {"arguments": arguments, "working_dir": working_dir, "start": Time.get_ticks_msec(), "end": -1}
+func run(arguments: PackedStringArray, working_dir: String, timeout_msec: int = 0) -> CommandResult:
+	var call := {"arguments": arguments, "working_dir": working_dir, "timeout_msec": timeout_msec, "start": Time.get_ticks_msec(), "end": -1}
 	_mutex.lock()
 	_active += 1
 	_max_active = maxi(_max_active, _active)

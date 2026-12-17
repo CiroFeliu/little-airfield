@@ -12,11 +12,15 @@ Commands SHALL run outside the main thread, one at a time. Between readings the 
 ## ADDED Requirements
 
 ### Requirement: Each project is read at its own pace
-A project with an active worktree or whose last `status` failed SHALL be read every 15 seconds while the window is in front and every 30 seconds while it isn't. A quiet project SHALL be read every 2 minutes in front and every 5 minutes otherwise. `project list` SHALL be read every 5 minutes. The most overdue reading SHALL go first.
+A project with an active worktree or whose last `status` failed SHALL be read every 15 seconds while the window is in front and every 30 seconds while it isn't. A quiet project, or one whose last `status` ran out of time, SHALL be read every 2 minutes in front and every 5 minutes otherwise. `project list` SHALL be read every 5 minutes. The most overdue reading SHALL go first.
 
 #### Scenario: One active project among quiet ones
 - **WHEN** the window is in front for 2 minutes with one active project and nine quiet ones
 - **THEN** the active project is read about eight times and each quiet one about once
+
+#### Scenario: A status that keeps running out of time
+- **WHEN** a project's `status` is stopped after its time
+- **THEN** it is read again 2 minutes later, not 15 seconds, so the other projects keep their pace
 
 #### Scenario: A quiet project wakes up
 - **WHEN** an agent starts in a quiet project while the window is in front

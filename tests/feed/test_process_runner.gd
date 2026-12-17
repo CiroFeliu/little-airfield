@@ -70,3 +70,10 @@ func test_stop_request_ends_the_command_and_later_ones() -> void:
 	assert_false(result.succeeded())
 	runner.clear_stop()
 	assert_true(runner.run(PackedStringArray(["/bin/echo", "hi"]), "").succeeded())
+
+
+func test_a_timeout_for_one_command_overrides_the_default() -> void:
+	var started := Time.get_ticks_msec()
+	var result := _runner(5000).run(PackedStringArray(["/bin/sleep", "3"]), "", 200)
+	assert_true(result.timed_out)
+	assert_true(Time.get_ticks_msec() - started < 2000)

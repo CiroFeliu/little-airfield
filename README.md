@@ -43,7 +43,11 @@ The import is only needed the first time and after updating. Each registered pro
 - Rest the pointer on a plane, a hangar or a shed to read its name.
 - Click a plane or a mechanic to open that worktree, the same as Cmd+E in Taxilane's app: it runs `taxilane open <worktree>` in the runner chosen there.
 
-It finds `taxilane` on your `PATH`, or in `/opt/homebrew/bin`, `/usr/local/bin` or `~/.local/bin`; set `LITTLE_AIRFIELD_TAXILANE` to use another one. On its own it only runs `taxilane project list --json` and `taxilane status --json`, one round at a time, ten seconds apart.
+It finds `taxilane` on your `PATH`, or in `/opt/homebrew/bin`, `/usr/local/bin` or `~/.local/bin`; set `LITTLE_AIRFIELD_TAXILANE` to use another one.
+
+On its own it only runs `taxilane project list --json` and `taxilane status --json`, one command at a time. A project with agents, builds or a problem is read every 15 seconds, a quiet one every 2 minutes, and the list of projects every 5 minutes. While the window isn't in front these slow down to 30 seconds and 5 minutes, and while it's minimised nothing is read; bringing it back reads whatever is overdue.
+
+`taxilane status` gets 90 seconds in each repository before it is stopped; set `LITTLE_AIRFIELD_STATUS_TIMEOUT` to another number of seconds for a slower one. When a repository's reading fails, its hangar keeps showing the last good one, with a cone by its doors and the reason in its tooltip.
 
 ### Build a Mac app
 
@@ -69,7 +73,7 @@ nohup godot --path . >/dev/null 2>&1 &
 
 Put the window on a side screen or another desktop. It draws at 15 frames per second, and at 6 when it isn't the window in front. It's a normal window, not a desktop background.
 
-What it costs: the drawing takes about a tenth of one core. Most of the cost is Taxilane's `status` in every repository, which grows with the number of repositories: with seven, about half a core on average.
+What it costs: the drawing takes about a tenth of one core. Most of the cost is Taxilane's `status`, which grows with the number of busy repositories: with eight, three of them busy, about a sixth of a core while the window is in the background.
 
 ### Update it
 
