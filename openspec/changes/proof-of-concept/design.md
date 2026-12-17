@@ -64,6 +64,13 @@ Plain `RefCounted` classes in `src/model/`, created by the scaffold before the b
 - Layout, top to bottom: a back row of sheds (wrapping at the airfield's width), the tower and hangars in a row, in front of each hangar its rows of stands and then one parking row where parked planes stand 24 px apart, a taxiway with the holding line starting at its west end, and the runway at the bottom where take-offs run east from the west end. Planes at stands and in parking face south; on the taxiway and runway a plane faces where it moves, and in the holding line it faces the head of the line.
 - Integer scale from 1 to 3 times the screen's scale factor, the largest that fits the projected airfield, with nearest filtering and `stretch` off, so pixels stay sharp.
 
+### Click to open a worktree
+
+- The owner widened the PoC to include it. The scene records, while drawing, the screen rectangle of every plane and mechanic with its worktree's path; a left click picks the topmost one under the pointer. Rectangles taken from the drawing work the same in the flat and the isometric view.
+- Live, `WorktreeOpener` runs `taxilane open <path> --json` on its own thread with the feed's `ProcessRunner`, at most one at a time; a click while one runs is ignored. With no runner flag Taxilane uses the runner chosen in its app, which is what Cmd+E does. A failure shows its first line on the airfield for a few seconds.
+- In demo mode the paths are invented, so a click runs nothing.
+- Alternative considered: opening only waiting mechanics. The owner asked for "that worktree", so any drawn plane or mechanic opens it.
+
 ### Isometric view
 
 The owner rejected the flat top-down view after seeing it ("not even for the PoC"); the target look is the art session's isometric pixel-art render (`art-direction.md`). The layout stays a flat plan in "ground pixels" (16 per tile) and the scene projects it: a ground point `(x, y)` is drawn at `(x - y, (x + y) / 2)`, so one tile becomes a 32×16 diamond. Everything is drawn in order of `x + y` of its ground anchor, so nearer things cover farther ones. Directions: the flat plan's east (the runway) runs down-right on screen and its south (towards the runway) runs down-left.
@@ -134,4 +141,4 @@ Art and feed are merged into `feature/poc` when done; the batches only share the
 - The owner rejected the flat view for the PoC; the target look is the art session's isometric render. Pre-rendered sprites were chosen over real-time 3D (see "Isometric view").
 - Art sessions: `little-airfield-poc-art-craft` (worktree `poc-art-craft`) was asked for task 6.2 and to split work with `little-airfield-poc-art`; a `poc-art-iso` worktree also exists. Sprites arrive on their branches and are merged into `feature/poc`.
 - Next, in order: 6.1 (switch `airfield.gd` to `Iso` and `IsoSprite`, draw in depth order, demo capture), 6.3, 6.4, merge 6.2, then group 5, `code-review high`, archive, update from `main`, pull request assigned to the owner.
-- Still the owner's call: the click that runs `taxilane open` on a worktree (out of scope today; it changes the read-only decision).
+- The owner approved the click that runs `taxilane open` on a worktree (task 7.1).

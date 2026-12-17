@@ -11,6 +11,9 @@ const LABEL_SIZE := 8
 const TAIL_SLOTS: Array[int] = [6, 74, 40]
 const TAIL_RISE := 22
 const TOOLBOX_PILE_WIDTH := 2
+const NOTICE_SECONDS := 6.0
+
+signal worktree_clicked(path: String)
 
 var view := AirfieldView.new()
 var layout := AirfieldLayout.build(view)
@@ -23,6 +26,9 @@ var _take_offs := {}
 var _font: Font
 var _pending_labels: Array[Dictionary] = []
 var _label_layer := LabelLayer.new()
+var _hits: Array[Dictionary] = []
+var _notice := ""
+var _notice_left := 0.0
 
 
 func _ready() -> void:
@@ -56,12 +62,39 @@ func show_view(next: AirfieldView) -> void:
 	queue_redraw()
 
 
+func show_notice(text: String) -> void:
+	_notice = text
+	_notice_left = NOTICE_SECONDS
+	queue_redraw()
+
+
+static func pick(hits: Array[Dictionary], point: Vector2) -> String:
+	for index in range(hits.size() - 1, -1, -1):
+		if hits[index]["rect"].has_point(point):
+			return hits[index]["key"]
+	return ""
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var click := event as InputEventMouseButton
+	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
+		return
+	var key := pick(_hits, to_local(click.position))
+	if key != "":
+		worktree_clicked.emit(key)
+		get_viewport().set_input_as_handled()
+
+
 func airfield_size() -> Vector2i:
 	return layout.size
 
 
 func _process(delta: float) -> void:
 	elapsed += delta
+	if _notice_left > 0.0:
+		_notice_left -= delta
+		if _notice_left <= 0.0:
+			_notice = ""
 	for key in _take_offs.keys():
 		_take_offs[key] += delta
 	for stand in view.all_stands():
@@ -94,6 +127,7 @@ func _stand_origin(stand: AirfieldView.StandView) -> Vector2i:
 
 func _draw() -> void:
 	_pending_labels = []
+	_hits = []
 	_draw_ground()
 	_draw_tower()
 	for index in view.sheds.size():
@@ -106,6 +140,8 @@ func _draw() -> void:
 		_draw_plane(stand)
 	for stand in view.all_stands():
 		_draw_mechanics(stand)
+	if _notice != "":
+		_label(_notice, Vector2(AirfieldLayout.MARGIN, 10), Palette.SAND, layout.size.x - AirfieldLayout.MARGIN * 2)
 	_label_layer.show_labels(_pending_labels, global_position, scale.x)
 
 
@@ -177,6 +213,7 @@ func _draw_plane(stand: AirfieldView.StandView) -> void:
 		_draw_take_off(stand)
 		return
 	var spinning := int(elapsed * 12.0) % 2
+	_hits.append({"rect": Rect2(at, AirfieldLayout.PLANE_SIZE), "key": stand.key})
 	var at_stand := at.is_equal_approx(Vector2(_stand_origin(stand)))
 	if not at_stand:
 		if _facing_west.get(stand.key, false):
@@ -210,6 +247,7 @@ func _draw_mechanics(stand: AirfieldView.StandView) -> void:
 		base = origin + Vector2(AirfieldLayout.PLANE_SIZE.x, 0)
 	for index in stand.mechanics.size():
 		var at := (base + Vector2(index * MECHANIC_SIZE.x, 0)).round()
+		_hits.append({"rect": Rect2(at, MECHANIC_SIZE), "key": stand.key})
 		_draw_mechanic(stand.mechanics[index], at, index)
 
 

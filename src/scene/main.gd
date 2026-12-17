@@ -4,6 +4,7 @@ const USAGE_EXIT := 2
 
 var _airfield: Airfield
 var _previous: AirfieldModel = null
+var _opener: WorktreeOpener
 
 
 func _ready() -> void:
@@ -31,6 +32,18 @@ func _start_live() -> void:
 	var feed := LiveFeed.new()
 	feed.round_ready.connect(_on_round)
 	add_child(feed)
+	_opener = WorktreeOpener.new(ProcessRunner.new(), TaxilaneLocator.find, _on_open_failed)
+	_airfield.worktree_clicked.connect(_opener.open)
+
+
+func _on_open_failed(reason: String) -> void:
+	printerr("Could not open the worktree: %s" % reason)
+	_airfield.show_notice("Could not open the worktree: %s" % reason)
+
+
+func _exit_tree() -> void:
+	if _opener != null:
+		_opener.wait()
 
 
 func _on_round(model: AirfieldModel) -> void:

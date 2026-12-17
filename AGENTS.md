@@ -55,7 +55,7 @@ The exact commands are written in the README as soon as they exist and have been
 
 - **Engine: Godot 4.8, with GDScript.** It's open source, its scenes are text files and it runs from the command line without a window, so an agent can run it and read its errors. Use Godot 4 idioms only; check the 4.8 documentation when in doubt.
 - **A separate project, not a Taxilane feature.** Nothing here requires changing Taxilane. If its output lacks something, write it down under "Gaps found in Taxilane" below and work around it.
-- **Read-only.** The app runs Taxilane's read commands and nothing else. It installs no hooks, doesn't read agents' transcripts and doesn't edit any tool's settings.
+- **Reads, and acts only on a click.** On its own the app runs Taxilane's read commands and nothing else. The one other command it runs is `taxilane open <worktree path>`, once, when the owner clicks that worktree's plane or mechanic, the same as Cmd+E in Taxilane's app. It installs no hooks, doesn't read agents' transcripts and doesn't edit any tool's settings.
 - **Its own world.** Pixel Agents (pixel-agents.com) is a reference for the feel: a cosy top-down scene you can leave open. Its art, characters, layout, text and code aren't copied. Art is drawn for this project or comes from packs whose license allows redistribution, recorded in `CREDITS.md` with their source and license.
 
 ## Data
@@ -91,10 +91,10 @@ Done when all of this is true:
 4. Demo mode shows every state.
 5. Tests of the parsing and of the state mapping run headless from one command, documented in the README.
 
-Out of scope: a layout editor, character customisation, sound, launching or controlling agents, other data sources, a phone version and installers. A click on a waiting mechanic that opens its session is the first candidate for later.
+Out of scope: a layout editor, character customisation, sound, starting or controlling agents beyond the click that opens a worktree, other data sources, a phone version and installers.
 
 ## Gaps found in Taxilane
 
 - **`status` has no path option.** `taxilane status --json` reads the repository of the current directory and takes no path, and Godot's `OS.execute_with_pipe` can't set a working directory. Workaround: the feed runs it through `/bin/sh -c 'cd "$1" && shift && exec "$@"' sh <repository> <taxilane> status --json`, with every path passed as a positional argument so the shell never parses one.
 - **`status --json` can report an agent state outside the documented four.** Its reference lists `working`, `blocked`, `done` and `idle`, but a Claude session with a background shell comes out as `background`, which its architecture notes say should read as `done`. Workaround: the feed maps any state it doesn't know to unknown, as the `taxilane-feed` spec asks, so the airfield doesn't break.
-- **No read command lists multirepos.** Taxilane keeps the multirepos it knows in `~/.taxilane/multirepos.json`, and `project list --json` doesn't say which multirepo a project belongs to. Workaround: none yet; projects aren't grouped by multirepo, and reading that file directly would break the "Read-only" decision above.
+- **No read command lists multirepos.** Taxilane keeps the multirepos it knows in `~/.taxilane/multirepos.json`, and `project list --json` doesn't say which multirepo a project belongs to. Workaround: none yet; projects aren't grouped by multirepo, and reading that file directly would break the "Reads, and acts only on a click" decision above.

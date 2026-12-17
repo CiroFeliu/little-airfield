@@ -95,3 +95,27 @@ The scene SHALL stay up whatever the feed reports. "Taxilane not found" or a fai
 #### Scenario: One project failing
 - **WHEN** one project's `status` failed
 - **THEN** its hangar is drawn with its doors shut and its reason under it, and the other hangars are unaffected
+
+### Requirement: A click opens the worktree
+In live mode, a left click on a drawn plane or mechanic SHALL run `taxilane open <worktree path> --json` for that worktree, off the main thread and at most one at a time. In demo mode a click SHALL run nothing. A failure SHALL be shown on the airfield for a few seconds, and the airfield SHALL stay up.
+
+#### Scenario: Clicking a mechanic opens its worktree
+- **WHEN** the owner clicks the mechanic of a worktree in live mode
+- **THEN** the app runs `taxilane open` with that worktree's path once
+
+#### Scenario: Overlapping things pick the one drawn on top
+- **WHEN** a click falls on a mechanic drawn over another worktree's plane
+- **THEN** the mechanic's worktree is opened
+
+#### Scenario: A click while one is opening is ignored
+- **WHEN** the owner clicks again before the previous `taxilane open` ends
+- **THEN** no second command starts
+
+#### Scenario: A failure is shown
+- **WHEN** `taxilane open` fails
+- **THEN** its first line shows on the airfield for a few seconds
+
+#### Scenario: Demo mode runs nothing
+- **WHEN** the owner clicks a plane in demo mode
+- **THEN** no command runs
+

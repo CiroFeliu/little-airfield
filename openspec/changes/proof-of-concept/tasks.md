@@ -46,6 +46,10 @@
 - [ ] 6.3 Taxi, holding line and take-off along the isometric runway, with the plane mirrored to face where it moves and a shadow under the take-off; verify in demo captures
 - [ ] 6.4 Labels placed from projected anchors; verify they stay readable and fitted in a capture with the live data
 
+## 7. Click to open a worktree
+
+- [x] 7.1 Record hit rectangles while drawing, open the clicked worktree with `taxilane open` off the main thread in live mode only, and show a failure briefly; update AGENTS.md's read-only decision and scope; verify tests for hit picking and the opener, and one live click
+
 ## 5. Checks from AGENTS.md "Checking the work"
 
 - [ ] 5.1 Run `scripts/test.sh` headless and read its output as well as the exit code: no `SCRIPT ERROR` or `ERROR:` lines

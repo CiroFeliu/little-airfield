@@ -8,6 +8,7 @@ There is no issue for it: the owner asked for it directly.
 
 ## What Changes
 
+- A click on a plane or a mechanic opens that worktree with `taxilane open`, in the runner chosen in Taxilane's app (the owner asked for it: "if you click it, it does the same as Taxilane's Cmd+E on that worktree").
 - A Godot 4.8 project at the root of the repository, with one airfield scene in isometric pixel art.
 - Sprites made for this project: rendered from the art session's own models by a pipeline in the repository into isometric pixel art, with its palette recorded in `art-direction.md`. No asset pack.
 - Reading Taxilane: `taxilane project list --json`, then `taxilane status --json` in each project's repository, polled off the main thread, one round at a time with a pause between rounds. Nulls, failing commands and a missing `taxilane` keep the airfield up and are shown on it.
@@ -17,7 +18,7 @@ There is no issue for it: the owner asked for it directly.
 - Headless tests of the parsing and the state mapping, run by one command with a small test runner written here, documented in the README.
 - Work goes first through a vertical slice in demo mode (one stand, one plane, one mechanic in its three states) that the owner sees before the rest is built.
 
-Out of scope, as AGENTS.md says: a layout editor, character customisation, sound, launching or controlling agents (including the click that opens a waiting session), other data sources, a phone version and installers. Also out: grouping projects by Taxilane multirepo (Taxilane has no read command that lists multirepos), real-time 3D, animations beyond what tells the states apart, persisting anything between runs, and any setting other than demo mode on or off.
+Out of scope, as AGENTS.md says: a layout editor, character customisation, sound, starting or controlling agents beyond a click that opens a worktree, other data sources, a phone version and installers. Also out: grouping projects by Taxilane multirepo (Taxilane has no read command that lists multirepos), real-time 3D, animations beyond what tells the states apart, persisting anything between runs, and any setting other than demo mode on or off.
 
 ## Capabilities
 
