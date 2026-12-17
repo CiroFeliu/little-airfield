@@ -45,6 +45,7 @@ func advance(delta: float, view: AirfieldView) -> void:
 				mechanic.trip.advance(delta)
 				if mechanic.trip.is_over():
 					mechanic.trip = null
+					mechanic.from_door = false
 
 
 func _keep_up(mechanic: MechanicMotion, stand: AirfieldView.StandView, index: int) -> void:
@@ -63,7 +64,8 @@ func _keep_up(mechanic: MechanicMotion, stand: AirfieldView.StandView, index: in
 	mechanic.riding = is_taxiing and (mechanic.riding or (mechanic.place.distance_to(beside) < A_WALK_AWAY and mechanic.place.distance_to(destination) > 1.0))
 	var from := mechanic.place
 	mechanic.place = beside if mechanic.riding else destination
-	if not mechanic.riding and (was_left_behind or is_taxiing) and from.distance_to(destination) > A_WALK_AWAY:
+	var changes_place := is_taxiing or was_left_behind != mechanic.left_behind
+	if not mechanic.riding and changes_place and from.distance_to(destination) > A_WALK_AWAY:
 		_walk(mechanic, from, destination)
 
 

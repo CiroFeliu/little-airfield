@@ -441,3 +441,91 @@ func test_the_mechanic_of_the_main_checkout_never_jumps_when_it_builds() -> void
 	field.read([main])
 	assert_true(_longest_step(field, "/a", 30.0) < 12.0, "it jumped")
 	assert_eq(field.crew.crews["/a"][0].position(), field.place("/a") + GroundCrew.FIRST_FOOT)
+
+
+func test_a_mechanic_that_walked_in_once_never_fades_again() -> void:
+	var main := F.busy_main("/a")
+	main.build_running = 1
+	var field := Field.new()
+	field.read([F.main_worktree("/a"), F.busy("/a-1")])
+	field.read([F.busy_main("/a"), F.busy("/a-1")])
+	field.wait(LONGEST)
+	field.read([main, F.busy("/a-1")])
+	for frame in 60:
+		field.wait(FRAME)
+		assert_eq(field.crew.crews["/a"][0].opacity(), 1.0)
+
+
+func test_a_mechanic_walks_to_the_holding_line_without_crossing_the_runway() -> void:
+	var waiting_for_two := _waiting("/a-1", 2)
+	waiting_for_two.agents.append(F.agent(AgentModel.State.BLOCKED))
+	var field := Field.new()
+	field.read([F.busy_main("/a"), _waiting("/a-2", 1), _waiting("/a-1", 2)])
+	field.read([F.busy_main("/a"), _waiting("/a-2", 1), waiting_for_two])
+	var mechanic: MechanicMotion = field.crew.crews["/a-1"][1]
+	assert_true(mechanic.is_walking())
+	for point in mechanic.trip.points:
+		assert_true(point.y < field.traffic.routes.layout.runway.position.y, "it goes by %s" % point)
+
+
+func test_a_plane_leaving_the_last_stand_goes_down_to_its_line_first() -> void:
+	var field := Field.new()
+	field.read([F.busy_main("/a"), F.busy("/a-1"), F.busy("/a-2"), F.busy("/a-3")])
+	field.read([F.busy_main("/a"), F.busy("/a-1"), F.busy("/a-2"), F.worktree("/a-3")])
+	var from := field.plane("/a-3").position
+	var neighbour := field.plane("/a-2").position
+	while field.plane("/a-3").position.x > neighbour.x:
+		field.wait(FRAME)
+		var at := field.plane("/a-3").position
+		if at.x < from.x - TaxiRoutes.TURN:
+			assert_true(at.y > from.y + 20.0, "it goes by %s" % at)
+
+
+func test_the_crew_walks_back_when_a_build_ends_with_a_push() -> void:
+	var building := _building("/a-1")
+	building.head = "one"
+	building.commits_to_push = 1
+	var field := Field.new()
+	field.read([F.busy_main("/a"), building])
+	field.read([F.busy_main("/a"), _busy("/a-1", "two", 0)])
+	assert_eq(field.plane("/a-1").errand, Errand.CIRCUIT)
+	assert_eq(field.crew.crews["/a-1"][0].position(), field.plane("/a-1").position + GroundCrew.FIRST_FOOT)
+	assert_true(_longest_step(field, "/a-1", 20.0) < 12.0, "it jumped later")
+	assert_eq(field.crew.crews["/a-1"][0].position(), field.place("/a-1") + GroundCrew.FIRST_FOOT)
+
+
+func test_a_plane_on_its_way_to_fly_stays_on_the_pavement_when_its_hangar_goes() -> void:
+	var bravo := func(is_busy: bool) -> ProjectModel:
+		var worktree := _busy("/b-1", "two", 0) if is_busy else F.worktree("/b-1")
+		return F.project("bravo", [F.main_worktree("/b"), worktree] as Array[WorktreeModel])
+	var earlier := F.project("bravo", [F.main_worktree("/b"), _busy("/b-1", "one", 0)] as Array[WorktreeModel])
+	var field := Field.new()
+	field.read([F.busy_main("/a")], [earlier])
+	field.read([F.busy_main("/a")], [bravo.call(true)])
+	while field.plane("/b-1").position.y < field.traffic.routes.layout.taxiway.position.y + 24.0:
+		field.wait(FRAME)
+	field.read([F.busy_main("/a")], [bravo.call(false)])
+	assert_eq(field.traffic.hangar_of("bravo"), -1)
+	var before := field.plane("/b-1").position
+	assert_true(before.x <= field.traffic.routes.layout.taxiway.end.x, "it is on the grass at %s" % before)
+	while field.plane("/b-1").phase == Phase.TAXIING:
+		field.wait(FRAME)
+		assert_true(field.plane("/b-1").position.distance_to(before) < 30.0, "it jumped from %s" % before)
+		before = field.plane("/b-1").position
+	assert_eq(field.plane("/b-1").phase, Phase.TAKING_OFF)
+
+
+func test_a_plane_on_a_shared_lane_stays_on_the_map_when_the_hangars_move() -> void:
+	var view := AirfieldView.new()
+	for index in 8:
+		view.hangars.append(AirfieldView.HangarView.new())
+	var many := AirfieldLayout.build(view)
+	var last := view.hangars.size() - 1
+	view.hangars.resize(1)
+	var one := AirfieldLayout.build(view)
+	var on_the_lane := Vector2(TaxiRoutes.SIDE_LANE, 120.0)
+	var left := on_the_lane + AirfieldTraffic.shift(on_the_lane, many, last, one, 0, false)
+	assert_true(left.x >= TaxiRoutes.SIDE_LANE, "it goes to %s" % left)
+	var low := Vector2(TaxiRoutes.SIDE_LANE, many.taxiway.position.y - 10.0)
+	var down := low + AirfieldTraffic.shift(low, many, 0, many, last, false)
+	assert_true(down.y <= TaxiRoutes.taxi_line(many), "it goes to %s" % down)

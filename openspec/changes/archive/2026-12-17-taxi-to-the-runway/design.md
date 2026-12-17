@@ -82,6 +82,8 @@ The walk of each of the three mechanics (four frames, towards and away from the 
 
 ## How it was checked
 
+Besides the unit tests, 2,100 random readings of an invented airfield with 4 projects and 20 worktrees were played frame by frame: no plane or mechanic jumped between readings, and every plane ended at its place. One thing is accepted: when the plane of the last stand leaves and the airfield gets narrower, that stand is now just outside the concrete, so the plane rolls a short way over its edge.
+
 Measured on 2026-12-17 on an Apple M4 Pro with Godot 4.8, a window of 2560×1440 at 15 frames per second on the laptop's screen. Percentages are of one core. Other sessions kept the machine's load average between 4 and 15, so single runs of the large airfield went from 2.8 % to 11.4 %.
 
 | Variant | Demo | Large |

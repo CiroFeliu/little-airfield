@@ -19,11 +19,11 @@ var _still := {}
 func follow(view: AirfieldView, layout: AirfieldLayout) -> void:
 	var before := routes
 	var hangars_before := _hangars
-	routes = TaxiRoutes.new(layout)
 	_view = view
 	_hangars = {}
 	for index in view.hangars.size():
 		_hangars[view.hangars[index].project] = index
+	routes = TaxiRoutes.new(layout, _vacated(before, hangars_before, layout))
 	_stands = {}
 	_pushed = {}
 	for stand in view.all_stands():
@@ -96,7 +96,22 @@ static func shift(at: Vector2, before: AirfieldLayout, hangar_before: int, after
 		return Vector2(along if is_still else minf(0.0, after.entry().get_center().x - at.x), down)
 	if hangar_before < 0 or hangar_after < 0:
 		return Vector2.ZERO
-	return Vector2(after.hangars[hangar_after].position - before.hangars[hangar_before].position)
+	var by := Vector2(after.hangars[hangar_after].position - before.hangars[hangar_before].position)
+	return Vector2(maxf(by.x, minf(TaxiRoutes.SIDE_LANE - at.x, 0.0)), minf(by.y, TaxiRoutes.taxi_line(after) - at.y))
+
+
+func _vacated(before: TaxiRoutes, hangars_before: Dictionary, layout: AirfieldLayout) -> Dictionary:
+	var vacated := {}
+	if before == null:
+		return vacated
+	for project in _hangars:
+		if not hangars_before.has(project):
+			continue
+		var was: int = hangars_before[project]
+		var by: Vector2i = layout.hangars[_hangars[project]].position - before.layout.hangars[was].position
+		var moved := func(corner: Vector2i) -> Vector2i: return corner + by
+		vacated[_hangars[project]] = {"stands": before.layout.hangar_stands[was].map(moved), "parking": before.layout.hangar_parking[was].map(moved)}
+	return vacated
 
 
 func _direct(stand: AirfieldView.StandView, project: String) -> void:
@@ -270,6 +285,9 @@ func _carry(motion: PlaneMotion, before: TaxiRoutes, hangars_before: Dictionary)
 	if motion.phase == Phase.RESTING:
 		motion.position += by
 		return
+	if hangar_of(motion.project) < 0 and motion.errand != Errand.NONE:
+		_go_on_without_hangar(motion, before, by)
+		return
 	var moved := before.layout.hangars != routes.layout.hangars or before.layout.taxiway != routes.layout.taxiway
 	if not moved or hangar_of(motion.project) < 0:
 		return
@@ -278,6 +296,15 @@ func _carry(motion: PlaneMotion, before: TaxiRoutes, hangars_before: Dictionary)
 		target = routes.take_off_start()
 	motion.position += by
 	_taxi(motion, target)
+
+
+func _go_on_without_hangar(motion: PlaneMotion, before: TaxiRoutes, by: Vector2) -> void:
+	if motion.position.y < before.layout.taxiway.position.y:
+		motion.begin(Phase.GONE)
+		return
+	motion.position += by
+	motion.taxi(routes.out_of_the_taxiway(motion.position))
+	motion.place = routes.take_off_start()
 
 
 func _duty(stand: AirfieldView.StandView) -> Array:

@@ -276,3 +276,15 @@ func test_a_plane_passing_over_is_drawn_above_everything() -> void:
 	airfield._process(2.0)
 	assert_eq(_plane(airfield, "/a-1").get_index(), airfield.get_child(2).get_child_count() - 1)
 	airfield.free()
+
+
+func test_the_cone_of_a_building_main_checkout_stays_by_its_hangar() -> void:
+	var main := F.busy_main("/a")
+	main.build_running = 1
+	main.problem = "timed out"
+	var airfield := Airfield.new()
+	airfield.show_view(StandMapper.map(F.single(main)))
+	var door := airfield._screen(TaxiRoutes.door(airfield.layout, 0))
+	assert_true(_of(airfield, "cone") != null, "no cone")
+	assert_true(_of(airfield, "cone").at.distance_to(door) < 80.0, "it is %s away" % _of(airfield, "cone").at.distance_to(door))
+	airfield.free()

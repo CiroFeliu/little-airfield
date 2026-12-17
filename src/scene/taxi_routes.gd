@@ -10,10 +10,12 @@ const CLOSE := 0.5
 
 var layout: AirfieldLayout
 var _trunks: Array[PackedVector2Array] = []
+var _vacated := {}
 
 
-func _init(for_layout: AirfieldLayout) -> void:
+func _init(for_layout: AirfieldLayout, vacated: Dictionary = {}) -> void:
 	layout = for_layout
+	_vacated = vacated
 	for index in layout.hangars.size():
 		_trunks.append(_trunk(index))
 
@@ -38,7 +40,7 @@ static func door_to_taxiway(of: AirfieldLayout, hangar: int) -> PackedVector2Arr
 
 static func stand_to_column(of: AirfieldLayout, hangar: int, origin: Vector2, from_y: float) -> PackedVector2Array:
 	var x := origin.x + AirfieldLayout.STAND_SIZE.x / 2.0
-	var lateral := origin.y + LATERAL
+	var lateral := minf(origin.y + LATERAL, of.lanes[hangar])
 	return PackedVector2Array([Vector2(x, from_y), Vector2(x, lateral), Vector2(door(of, hangar).x, lateral)])
 
 
@@ -90,6 +92,20 @@ func between(from: Vector2, to: Vector2, hangar: int) -> PackedVector2Array:
 	return rounded(_without_detours(corners))
 
 
+func out_of_the_taxiway(from: Vector2) -> PackedVector2Array:
+	var corners := PackedVector2Array([from])
+	if from.y < layout.entry().position.y:
+		corners.append_array([Vector2(from.x, taxi_line(layout)), Vector2(entry_line(), taxi_line(layout))])
+	if not _is_on_the_runway(from):
+		corners.append(Vector2(entry_line(), runway_line()))
+	corners.append(take_off_start())
+	return rounded(_without_detours(corners))
+
+
+func _is_on_the_runway(at: Vector2) -> bool:
+	return absf(at.y - runway_line()) < CLOSE or (at.y >= layout.runway.position.y and absf(at.x - entry_line()) > TURN)
+
+
 func _trunk(hangar: int) -> PackedVector2Array:
 	var corners := door_to_taxiway(layout, hangar)
 	corners.append(Vector2(entry_line(), taxi_line(layout)))
@@ -102,12 +118,17 @@ func _spur(from: Vector2, hangar: int) -> PackedVector2Array:
 	var trunk := _trunks[hangar]
 	var last := trunk.size() - 1
 	if from.y > layout.entry().position.y:
-		var on_runway := absf(from.y - runway_line()) < CLOSE or absf(from.x - entry_line()) > TURN
-		return _join(from, trunk.slice(last - 1) if on_runway else trunk.slice(last - 2))
+		if _is_on_the_runway(from):
+			return _join(from, trunk.slice(last - 1))
+		if absf(from.x - entry_line()) <= TURN:
+			return _join(from, trunk.slice(last - 2))
+		var taxi := taxi_line(layout)
+		return PackedVector2Array([from, Vector2(from.x, taxi), Vector2(clampf(from.x, trunk[last - 3].x, entry_line()), taxi)])
 	if from.y >= layout.taxiway.position.y:
 		return _join(from, trunk.slice(last - 3, last))
-	for origin: Vector2i in layout.hangar_stands[hangar]:
-		if from.is_equal_approx(Vector2(origin) + Vector2(AirfieldLayout.STAND_SIZE.x / 2.0, HALF_PLANE.y)):
+	for origin: Vector2i in layout.hangar_stands[hangar] + _vacated_by(hangar, "stands"):
+		var above_its_line := from - Vector2(origin) - Vector2(AirfieldLayout.STAND_SIZE.x / 2.0, HALF_PLANE.y)
+		if absf(above_its_line.x) < CLOSE and above_its_line.y > -CLOSE and above_its_line.y < LATERAL - HALF_PLANE.y - TURN:
 			return stand_to_column(layout, hangar, Vector2(origin), from.y)
 	if _is_parked(from, hangar):
 		var lane: float = layout.lanes[hangar]
@@ -117,7 +138,11 @@ func _spur(from: Vector2, hangar: int) -> PackedVector2Array:
 
 func _is_parked(from: Vector2, hangar: int) -> bool:
 	var corner := Vector2i((from - HALF_PLANE).round())
-	return layout.hangar_parking[hangar].has(corner)
+	return layout.hangar_parking[hangar].has(corner) or _vacated_by(hangar, "parking").has(corner)
+
+
+func _vacated_by(hangar: int, kind: String) -> Array:
+	return _vacated.get(hangar, {}).get(kind, [])
 
 
 static func _join(from: Vector2, line: PackedVector2Array) -> PackedVector2Array:

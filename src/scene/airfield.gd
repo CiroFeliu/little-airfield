@@ -549,7 +549,7 @@ func _collect_cone(stand: AirfieldView.StandView) -> void:
 	if layout.stands.has(stand.key):
 		_add("cone", Vector2(layout.stands[stand.key]) + Vector2(6, 26), 0, false, "", 0.0, false, [], stand.key + ":cone")
 	elif stand.is_main:
-		_add("cone", _traffic.place_of(stand) + Vector2(-30, 16), 0, false, "", 0.0, false, [], stand.key + ":cone")
+		_add("cone", _traffic.stand_place_of(stand) + Vector2(-30, 16), 0, false, "", 0.0, false, [], stand.key + ":cone")
 
 
 func _collect_mechanic(stand: AirfieldView.StandView, mechanic: MechanicMotion, index: int) -> void:
