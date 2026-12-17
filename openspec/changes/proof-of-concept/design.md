@@ -73,14 +73,14 @@ Alternative considered: real-time 3D in Godot (low-resolution orthographic camer
 ### Art (contract between art and scene)
 
 - Rendered by the art session's pipeline into `art/iso/`, from models kept in the repository, with its own palette recorded in `art-direction.md` and `CREDITS.md`. Running it twice gives the same bytes. The flat sprites in `art/` stay only until each isometric one exists.
-- Every sprite is a PNG strip of frames laid out horizontally, imported with no filter. Its anchor is the bottom-centre pixel of the frame, which the scene puts on the ground point under the centre of the object's footprint. Planes face down-left (towards the runway) or down-right (along it); the scene mirrors them for up-left and up-right, so only those two are rendered. Mechanics face the viewer; the scene mirrors them so they face their plane.
+- Every sprite is a PNG strip of frames laid out horizontally, imported with no filter. Its anchor is the ground point under the centre of its footprint: in the frame, the middle column, `(W + D) / 4` pixels above the bottom edge, for a footprint of `W×D` ground px. Planes are rendered facing down-left (the plan's south, towards the runway) and up-right (the plan's north, seen from behind); the scene mirrors them for down-right (east, along the runway) and up-left (west, the holding line). Mechanics face the viewer; the scene mirrors them so they face their plane.
 
 | File | Frame | Frames | Footprint (ground px) | What |
 |---|---|---|---|---|
 | `art/iso/tiles.png` | 32×16 | 8 | 16×16 | grass, grass variant, apron, stand marking, taxiway, taxiway line, runway, runway centreline |
 | `art/iso/plane_sw.png` | 80×64 | 2 | 48×32 | Facing down-left, propeller still and turning |
 | `art/iso/plane_sw_open.png` | 80×64 | 1 | 48×32 | The same with cowling and panels open |
-| `art/iso/plane_se.png` | 80×64 | 2 | 48×32 | Facing down-right, propeller frames |
+| `art/iso/plane_ne.png` | 80×64 | 2 | 48×32 | Facing up-right, seen from behind, propeller frames |
 | `art/iso/mechanic_working.png` | 24×32 | 4 | 8×8 | Wrench moving |
 | `art/iso/mechanic_waiting.png` | 24×32 | 2 | 8×8 | Orange paddles up, arms crossing |
 | `art/iso/mechanic_resting.png` | 24×32 | 2 | 8×8 | Sitting on a crate with a cup |
