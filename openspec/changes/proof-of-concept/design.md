@@ -112,13 +112,34 @@ Alternative considered: real-time 3D in Godot (low-resolution orthographic camer
 | `art/iso/cat.png` | 20×16 | 1 | 8×8 | Sleeping cat |
 | `art/iso/pump.png` | 24×36 | 1 | 8×8 | Fuel pump |
 | `art/iso/windsock.png` | 56×56 | 4 | 8×8 | Windsock moving |
+| `art/iso/font.png` | 5 px tall | 1 | none | Pixel font, white, to be tinted; its table is `art/iso/font.json` |
+
+#### Names written on the sprites
+
+The sprites are blank where a name goes, and the scene writes it there with the pixel font. `font.json` gives the font's `height`, the `spacing` between letters, the `fallback` letter for anything it lacks, and the `x` and `width` of each glyph in the strip. It only has capitals: the scene upper-cases the text. `plates.json` gives each plate, calculated from the models, so the scene reads it instead of copying these numbers:
+
+| Sprite | `x`, `y` | `length` | `slope` | Letters that fit | `ink` | Text |
+|---|---|---|---|---|---|---|
+| `plane_sw` | 19, 13 | 40 | 1 | 10 | `17283a` | Branch |
+| `plane_sw_open` | 19, 13 | 40 | 1 | 10 | `17283a` | Branch |
+| `plane_ne` | 29, 8 | 40 | 1 | 10 | `17283a` | Branch |
+| `hangar_open` | 14, 54 | 65 | 1 | 16 | `fff6da` | Project |
+| `hangar_closed` | 14, 54 | 65 | 1 | 16 | `fff6da` | Project |
+| `shed` | 4, 29 | 27 | 1 | 7 | `15111f` | Project |
+
+- `x`, `y` is the top-left pixel, in the frame, of a first letter at the very start of the plate. `length` is the room in pixels; the letters that fit are an estimate at 4 px each, and the measured width decides. `slope` 1 goes down 1 px every 2 px to the right, following the face.
+- A text wider than `length` is cut letter by letter until it fits, dropping a separator left at the end (`fit`), with no ellipsis, which would cost a letter or two. The hover label still shows the whole name.
+- To centre a text of `w` pixels, start at `cursor = floor((length - w) / 2)`. Each letter is drawn whole and upright at `x + cursor`, `y + slope * floor((cursor + floor(width / 2)) / 2)`, and then `cursor` grows by `width + spacing`.
+- On a mirrored sprite the text isn't mirrored: the plate starts at `x' = frame width - x - length`, `y' = y + slope * floor(length / 2)`, with the slope's sign changed.
+- `tools/iso_art/lettering.py` (`fit`, `place`, `mirror`) is the reference for these rules; `scripts/render_art.sh <folder>` draws a sample scene with them.
+- Alternatives considered: shearing each letter along the face, unreadable at 5 px, and letters lying flat on the wing, which lose their vertical strokes.
 
 - Shadows fall straight down, so a mirrored sprite keeps a correct one. They are baked into each sprite in one translucent colour, except the planes', which are separate sheets with the plane's frame and anchor: during the take-off the scene keeps the shadow on the ground and lifts only the plane.
 - The last seven rows are scenery with no meaning: the scene can place them anywhere outside the stands, or leave them out.
 - The generator needs Blender's Python module (`bpy`, pinned in `tools/iso_art/requirements.txt`), which `uv` downloads into its own cache. It's only needed to draw the art again, never to run or test the app. Alternative considered: Godot's headless renderer, left out because headless runs draw nothing and it has no bevels, remeshing or curves to model with.
 - The art session may change sizes in this table when its renders need it; the change goes in this table in the same commit, and the scene reads sizes from one place.
 - The three mechanic looks differ in pose, in motion (fast wrench, wide paddle swing, almost still) and in colour (the paddles are the only orange on the field), so the spec's "at a glance" holds even at scale 1.
-- Text (hangar names, branch labels, tower sign) uses Godot's default font at a small size with antialiasing off. Alternative considered: a pixel font drawn by code, left for later because labels are secondary to the drawings.
+- Names on planes, hangars and sheds use the pixel font above. The other texts (hover labels, tower sign, notices) use Godot's default font at a small size with antialiasing off.
 
 ### Demo mode and captures
 

@@ -8,6 +8,7 @@ Every image under `art/iso/` is made for Little Airfield by the scripts in `tool
 - Mechanics: `mechanic_working`, `mechanic_waiting`, `mechanic_resting`
 - Buildings: `hangar_open`, `hangar_closed`, `shed`, `tower`
 - Ground: `tiles`
+- Lettering: `font`, a pixel font drawn letter by letter in `tools/iso_art/lettering.py`
 - Things around: `cone`, `toolbox`, `tree`, `bush`, `drums`, `corner`, `cat`, `pump`, `windsock`
 
 The scripts use [Blender](https://www.blender.org)'s Python module (GPL-3.0-or-later) as a tool. It isn't included in the repository or the app, and its licence doesn't cover the images made with it.

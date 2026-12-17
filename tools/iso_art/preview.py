@@ -1,13 +1,23 @@
+import json
 import sys
 from pathlib import Path
 import numpy as np
 from PIL import Image
 from layout import FOOTPRINTS
+from lettering import mirror, place
 from tiles import NAMES
 
 ART = Path(__file__).resolve().parents[2] / 'art' / 'iso'
 GRID = 26, 24
 TILE = 16
+PROJECTS = ['LITTLE-AIRFIELD', 'KITE-SHOP', 'ORCHARD', 'TIDES']
+BRANCHES = ['ART-CRAFT', 'FIX-LOGIN', 'SEARCH-2', 'NEW-SIGNS', 'V2.0', 'DARK-MODE']
+
+
+def write(image, text, spot):
+    for glyph, left, top in place(text, spot):
+        for y, x in zip(*np.nonzero(glyph)):
+            image.putpixel((int(left + x), int(top + y)), (*bytes.fromhex(spot['ink']), 255))
 
 
 def sheet(name):
@@ -51,6 +61,8 @@ def scene(scale, path):
         ('drums', 0, 12.6, 6.4, 0), ('corner', 0, 18.9, 12.2, 0), ('cat', 0, 17.4, 14.2, 0), ('pump', 0, 4.0, 8.6, 0), ('windsock', 1, 23.6, 15.6, 0),
         ('plane_sw', 1, 11, 21.5, 1), ('plane_ne', 1, 5, 17.8, 1), ('plane_ne', 0, 20, 17.8, 0),
     ]
+    plates = json.loads((ART / 'plates.json').read_text())
+    written = {'plane': 0, 'building': 0}
     for pass_ in ('shadow', 'solid'):
         for name, frame, c, r, mirrored in sorted(things, key=lambda t: t[2] + t[3]):
             base = name.replace('_open', '') if name.startswith('plane') else name
@@ -64,6 +76,11 @@ def scene(scale, path):
                 image = image.crop((frame * w, 0, frame * w + w, h))
             if mirrored:
                 image = image.transpose(Image.FLIP_LEFT_RIGHT)
+            if pass_ == 'solid' and name in plates:
+                kind_, texts = ('plane', BRANCHES) if name.startswith('plane') else ('building', PROJECTS)
+                spot = mirror(plates[name], w) if mirrored else plates[name]
+                write(image, texts[written[kind_] % len(texts)], spot)
+                written[kind_] += 1
             canvas.alpha_composite(image, (x - w // 2, y - h + sum(footprint) // 4))
     canvas.resize((size[0] * scale, size[1] * scale), Image.NEAREST).save(path)
 

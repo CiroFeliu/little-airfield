@@ -3,14 +3,15 @@ import numpy as np
 import buildings
 import decor
 import handmade
+import lettering
 import people
 import props
 import tiles
 from layout import FOOTPRINTS
-from palette import EMPTY, INK, RAMP, WHITE, reduce, save
+from palette import COLOURS, EMPTY, INK, RAMP, WHITE, reduce, save
 from plane import plane
 from render import project, render
-from shapes import Vector, bpy, empty
+from shapes import PLATES, Vector, bpy, empty
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / 'art' / 'iso'
@@ -47,6 +48,12 @@ def eyes(ix, size, row):
                 ix[y - 1:y + 1, x if side > 0 else x - 1] = INK
 
 
+def plate(size, row):
+    ends, ink = PLATES[0]
+    start, end = sorted(project(e.matrix_world.translation, size[0], row) for e in ends)
+    return lettering.plate(start, end, bytes(COLOURS[ink]).hex())
+
+
 def person(build, frame, turn=0):
     build(empty((0, .1, 0), (0, 0, turn)), frame)
 
@@ -74,16 +81,19 @@ FRAMES = {
 }
 
 
-def draw(name):
+def draw(name, plates):
     size, footprint = FOOTPRINTS[name]
     row = anchor(size, footprint)
     solid, shadows = [], []
     for build in FRAMES[name]:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         people.FACES.clear()
+        PLATES.clear()
         build()
         ix, shadow, _ = render(size, row)
         eyes(ix, size, row)
+        if PLATES:
+            plates[name] = plate(size, row)
         border = np.concatenate([ix[0], ix[-1], ix[:, 0], ix[:, -1]])
         if (border != EMPTY).any():
             print(f'{name}: touches the edge of its frame')
@@ -99,12 +109,14 @@ def draw(name):
 def main():
     drawn = {'tiles': tiles.strip()}
     drawn['cat'] = handmade.cat(FOOTPRINTS['cat'][0])
+    plates = {}
     for name in FRAMES:
-        drawn.update(draw(name))
+        drawn.update(draw(name, plates))
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    merged = reduce(np.concatenate([ix.ravel() for ix in drawn.values()]), COLOUR_LIMIT, RAMP['orange'] + [INK, WHITE])
+    merged = reduce(np.concatenate([ix.ravel() for ix in drawn.values()]), COLOUR_LIMIT, RAMP['orange'] + RAMP['board'] + RAMP['plank'] + [INK, WHITE, RAMP['teal'][0]])
     for name, ix in drawn.items():
         save(np.vectorize(lambda v: merged.get(v, v))(ix), OUTPUT / f'{name}.png')
+    lettering.write(OUTPUT, plates)
 
 
 if __name__ == '__main__':

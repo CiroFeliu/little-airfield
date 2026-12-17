@@ -32,6 +32,8 @@ RAMPS = {
     'asphalt': '241f38 35304c 4a4562 625c78 807891',
     'lamp': 'c98d35 eebd4c ffe38a fff6da',
     'window': '5a3438 c98d35 ffe38a fff6da',
+    'board': '1d4352',
+    'plank': 'fbe0b6',
 }
 EMPTY = 65535
 SHADOW = 65534

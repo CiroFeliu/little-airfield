@@ -2,6 +2,8 @@ import bpy, math, random
 import numpy as np
 from mathutils import Vector, Euler
 
+PLATES = []
+
 
 def mat(ramp):
     return bpy.data.materials.get(ramp) or bpy.data.materials.new(ramp)
@@ -20,6 +22,17 @@ def empty(loc=(0, 0, 0), rot=(0, 0, 0), parent=None, scale=1):
     o.rotation_euler = [math.radians(a) for a in rot]
     o.scale = (scale,) * 3
     return o
+
+
+def lettered(parent, half, y, z, ink):
+    PLATES.append(([empty((s * half, y, z), parent=parent) for s in (-1, 1)], ink))
+
+
+def signboard(root, width, height, loc, ramp, ink):
+    board = empty(loc, parent=root)
+    box((width + .2, .08, height + .2), (0, 0, 0), mat('cream'), .02, parent=board, seg=1)
+    box((width, .06, height), (0, -.04, 0), mat(ramp), .005, parent=board, seg=1)
+    lettered(board, width / 2 - .1, -.07, 0, ink)
 
 
 def mesh(verts, faces, mats, idx=None, parent=None, smooth=True, loc=(0, 0, 0), rot=(0, 0, 0)):
