@@ -19,7 +19,7 @@ const NUMBER_SCALE := 3.0
 const WEAR := 7
 
 var texture: ImageTexture
-var _drawn_for := 0
+var drawn_for := 0
 
 
 static func lead_lines(layout: AirfieldLayout) -> Array[PackedVector2Array]:
@@ -67,9 +67,9 @@ static func _rounded(corners: Array[Vector2]) -> PackedVector2Array:
 func update(layout: AirfieldLayout) -> void:
 	var lines := lead_lines(layout)
 	var wanted := hash([lines, layout.size, layout.runway, layout.taxiway])
-	if texture != null and wanted == _drawn_for:
+	if texture != null and wanted == drawn_for:
 		return
-	_drawn_for = wanted
+	drawn_for = wanted
 	texture = ImageTexture.create_from_image(paint(layout, lines))
 
 

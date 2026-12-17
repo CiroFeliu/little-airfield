@@ -15,10 +15,16 @@ func _ready() -> void:
 
 
 func show_labels(labels: Array[Dictionary], origin: Vector2, scale_factor: float) -> void:
+	if labels == _labels and origin == _origin and scale_factor == _scale:
+		return
 	_labels = labels
 	_origin = origin
 	_scale = scale_factor
 	queue_redraw()
+
+
+func shown() -> Array[Dictionary]:
+	return _labels
 
 
 func _draw() -> void:
