@@ -20,7 +20,7 @@
 - [x] 3.2 Write `TaxilaneLocator`; verify with tests for the environment variable, `PATH` and fallback order
 - [x] 3.3 Write `TaxilaneParser` with invented fixtures under `fixtures/feed/` covering nulls, unknown states, `statusProblem`, missing folders, builds and non-JSON output; verify every scenario of the `taxilane-feed` parsing and failure requirements has a passing test
 - [x] 3.4 Write the runner (working directory through `/bin/sh` positional arguments, 20 s timeout) and `run_round` with a fake runner; verify tests for one failing project, `taxilane` missing and a timed-out command
-- [x] 3.5 Write `FeedPoller` (one thread, no overlapping rounds, 5 s pause, clean stop); verify a test with a fake runner counts rounds and checks they never overlap
+- [x] 3.5 Write `FeedPoller` (one thread, no overlapping rounds, 10 s pause, clean stop); verify a test with a fake runner counts rounds and checks they never overlap
 - [x] 3.6 Add "`status` has no path option" under "Gaps found in Taxilane" in AGENTS.md; verify the entry says the workaround
 
 ## 4. Scene (feature/poc)

@@ -14,11 +14,11 @@ The app SHALL run only `taxilane project list --json` and `taxilane status --jso
 - **THEN** the app runs `taxilane project list --json` once and `taxilane status --json` once in each of the two repositories, and nothing else
 
 ### Requirement: Polling never overlaps and never blocks the scene
-Commands SHALL run outside the main thread. A round SHALL NOT start before the previous one has ended, and the app SHALL wait 5 seconds between the end of one round and the start of the next.
+Commands SHALL run outside the main thread. A round SHALL NOT start before the previous one has ended, and the app SHALL wait 10 seconds between the end of one round and the start of the next.
 
 #### Scenario: A slow round
 - **WHEN** a round takes 4 seconds to finish
-- **THEN** the scene keeps animating during those 4 seconds, and the next round starts 5 seconds after it ends
+- **THEN** the scene keeps animating during those 4 seconds, and the next round starts 10 seconds after it ends
 
 ### Requirement: Finding the taxilane command
 The app SHALL use the path in the `LITTLE_AIRFIELD_TAXILANE` environment variable when it is set, otherwise `taxilane` on `PATH`, otherwise the first of `/opt/homebrew/bin/taxilane`, `/usr/local/bin/taxilane` and `~/.local/bin/taxilane` that exists.
