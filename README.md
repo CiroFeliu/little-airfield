@@ -8,36 +8,63 @@ One look tells you who is busy, who is waiting for you and what is ready to take
 Little Airfield gets its data from [Taxilane](https://taxilane.dev), which knows which agent is working where and who holds each shared resource of the machine.
 It's a separate project: Taxilane doesn't need it, and it only reads what Taxilane reports.
 
-**Status:** a proof of concept. There is nothing to install yet: run it from a clone.
-
 ## How the airfield reads
 
 | In your machine | On the airfield |
 |---|---|
-| A project | A hangar |
-| A worktree | A stand with its plane |
+| A project | A hangar, or a small shed when nothing is happening in it |
+| A worktree | A plane: on a stand when an agent works on it, parked with its panels open when it has changes, stored in the hangar otherwise |
 | An agent working | A mechanic repairing the plane |
 | An agent waiting for you | The mechanic waving marshalling paddles |
 | The build queue | Planes holding short of the runway |
 | A merged branch | The plane takes off |
 
-## Running it
+## Trying it
 
-You need [Godot 4.8](https://godotengine.org) on your `PATH` as `godot`. The first time, import the project:
+**Status:** a proof of concept. There is no installer: you run it from a clone with Godot.
+
+### What you need
+
+- A Mac. It's only been tried on macOS so far.
+- [Godot 4.8](https://godotengine.org), on your `PATH` as `godot`. With Homebrew: `brew install --cask godot`.
+- [Taxilane](https://taxilane.dev) 1.3 or later, with your projects registered in it (they are if you use Taxilane's desktop app). Without Taxilane you can still watch the demo.
+
+### Run it
 
 ```sh
+git clone https://github.com/CiroFeliu/little-airfield.git
+cd little-airfield
 godot --headless --path . --import
-```
-
-Live, with [Taxilane](https://taxilane.dev) installed and your projects registered in it:
-
-```sh
 godot --path .
 ```
 
-It finds `taxilane` on your `PATH`, or in `/opt/homebrew/bin`, `/usr/local/bin` or `~/.local/bin`; set `LITTLE_AIRFIELD_TAXILANE` to use another one. It only runs `taxilane project list --json` and `taxilane status --json`, one round at a time with a pause of a few seconds.
+The import is only needed the first time and after updating. Each registered project becomes a hangar, or a small shed when nothing is happening in it, and each worktree a plane.
 
-In demo mode, with invented projects and no Taxilane at all:
+- Rest the pointer on a plane, a hangar or a shed to read its name.
+- Click a plane or a mechanic to open that worktree, the same as Cmd+E in Taxilane's app: it runs `taxilane open <worktree>` in the runner chosen there.
+
+It finds `taxilane` on your `PATH`, or in `/opt/homebrew/bin`, `/usr/local/bin` or `~/.local/bin`; set `LITTLE_AIRFIELD_TAXILANE` to use another one. On its own it only runs `taxilane project list --json` and `taxilane status --json`, one round at a time, ten seconds apart.
+
+### Leave it running
+
+```sh
+nohup godot --path . >/dev/null 2>&1 &
+```
+
+Put the window on a side screen or another desktop. It draws at 15 frames per second, and at 6 when it isn't the window in front. It's a normal window, not a desktop background.
+
+What it costs: the drawing takes about a tenth of one core. Most of the cost is Taxilane's `status` in every repository, which grows with the number of repositories: with seven, about half a core on average.
+
+### Update it
+
+```sh
+git pull
+godot --headless --path . --import
+```
+
+### Demo mode
+
+With invented projects and no Taxilane at all:
 
 ```sh
 godot --path . -- --demo
