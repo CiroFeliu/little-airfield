@@ -127,3 +127,11 @@ Art and feed are merged into `feature/poc` when done; the batches only share the
 ## Open Questions
 
 - The take-off and taxi animations' exact timing: tuned by eye on the slice, no spec impact.
+
+## Handoff (2026-12-17)
+
+- `feature/poc` is pushed up to `bc6f704` (isometric plan and its art contract). Uncommitted: `src/scene/iso.gd` (projection, depth, origin, size, anchor offset), `src/scene/iso_sprite.gd` (sprite table and placeholder boxes) and `tests/unit/scene/test_iso.gd`; 114 tests pass. `airfield.gd` still draws the flat view.
+- The owner rejected the flat view for the PoC; the target look is the art session's isometric render. Pre-rendered sprites were chosen over real-time 3D (see "Isometric view").
+- Art sessions: `little-airfield-poc-art-craft` (worktree `poc-art-craft`) was asked for task 6.2 and to split work with `little-airfield-poc-art`; a `poc-art-iso` worktree also exists. Sprites arrive on their branches and are merged into `feature/poc`.
+- Next, in order: 6.1 (switch `airfield.gd` to `Iso` and `IsoSprite`, draw in depth order, demo capture), 6.3, 6.4, merge 6.2, then group 5, `code-review high`, archive, update from `main`, pull request assigned to the owner.
+- Still the owner's call: the click that runs `taxilane open` on a worktree (out of scope today; it changes the read-only decision).
