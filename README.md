@@ -69,7 +69,7 @@ nohup godot --path . >/dev/null 2>&1 &
 
 Put the window on a side screen or another desktop. It draws at 15 frames per second, and at 6 when it isn't the window in front. It's a normal window, not a desktop background.
 
-What it costs: the drawing takes about a tenth of one core. Most of the cost is Taxilane's `status` in every repository, which grows with the number of repositories: with seven, about half a core on average.
+What it costs: Godot takes about 2 % of one core with the demo, and about 3 % with 30 projects and 80 worktrees, close to an empty window. It only draws again what changes. Most of the cost is Taxilane's `status` in every repository, which grows with the number of repositories: with seven, about half a core on average.
 
 ### Update it
 
@@ -101,6 +101,15 @@ You need [Godot 4.8](https://godotengine.org) on your `PATH` as `godot` (or set 
 ```
 
 It imports the project, runs every test headless and fails when a test fails or the engine prints an error.
+
+## Measuring what it costs
+
+```sh
+./tools/benchmark.sh demo
+./tools/benchmark.sh large
+```
+
+It opens a window three times, six seconds each, and prints the CPU, the CPU per frame, the renderer's time and the memory footprint of each run, then the median CPU. `large` is an invented airfield with 30 projects and 80 worktrees, and `empty` an empty window. `RUNS`, `SECONDS_PER_RUN`, `RESOLUTION`, `SCREEN` and `RENDERING_METHOD` change how it runs. It only works on macOS, where it reads the CPU with `ps` and the memory with `vmmap`.
 
 ## Built by AI
 
