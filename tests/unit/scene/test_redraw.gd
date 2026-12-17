@@ -55,9 +55,20 @@ func test_a_still_airfield_draws_nothing_again() -> void:
 	airfield.free()
 
 
-func test_the_ground_is_painted_again_when_the_airfield_moves_in_the_window() -> void:
+func test_zooming_and_panning_never_paint_the_ground_again() -> void:
 	var airfield := _airfield()
-	airfield.position += Vector2(10, 0)
+	airfield.position -= Vector2(10, 4)
+	airfield.scale = Vector2(4, 4)
+	airfield._process(STEP)
+	airfield.position -= Vector2(30, 0)
+	airfield._process(STEP)
+	assert_eq(airfield.ground_paints(), 1)
+	airfield.free()
+
+
+func test_a_window_that_shows_more_ground_paints_it() -> void:
+	var airfield := _airfield()
+	airfield.position = Vector2(-5000, 0)
 	airfield._process(STEP)
 	assert_eq(airfield.ground_paints(), 2)
 	airfield.free()
@@ -74,14 +85,77 @@ func test_a_new_round_with_the_same_airfield_redraws_nothing() -> void:
 	airfield.free()
 
 
+func _point_at(airfield: Airfield, node: ThingNode) -> void:
+	airfield.hover_at(airfield.to_global(_opaque_point(node)))
+	airfield._process(STEP)
+
+
+func _tag_lines(airfield: Airfield) -> Array:
+	return airfield.labels().map(func(label: Dictionary) -> Array: return label["lines"])
+
+
 func test_resting_the_pointer_on_a_plane_names_its_branch() -> void:
 	var airfield := _airfield()
-	var motion := InputEventMouseMotion.new()
-	motion.position = airfield.to_global(_plane(airfield, "/a-1").screen_rect().get_center())
-	airfield._unhandled_input(motion)
+	_point_at(airfield, _plane(airfield, "/a-1"))
+	assert_eq(_tag_lines(airfield), [["feature/waits"]])
+	airfield.free()
+
+
+func test_resting_the_pointer_on_a_mechanic_names_its_branch() -> void:
+	var airfield := _airfield()
+	for node in airfield.thing_nodes():
+		if node.key == "/a-2" and node.sprite_name.begins_with("mechanic"):
+			_point_at(airfield, node)
+	assert_eq(_tag_lines(airfield), [["feature/rests"]])
+	airfield.free()
+
+
+func test_the_tag_stays_while_a_mechanic_moves_under_the_pointer() -> void:
+	var airfield := _airfield()
+	for node in airfield.thing_nodes():
+		if node.sprite_name != "mechanic_waiting":
+			continue
+		var top_left := node.sprite.top_left(node.at)
+		for index in node.sprite.frame_size.x * node.sprite.frame_size.y:
+			var point := top_left + Vector2(index % node.sprite.frame_size.x + 0.5, index / node.sprite.frame_size.x + 0.5)
+			var first := node.sprite.opaque_at(top_left, point, 0, node.mirrored)
+			if first != node.sprite.opaque_at(top_left, point, 1, node.mirrored):
+				assert_true(node.rests_under(point))
+	airfield.free()
+
+
+func test_the_tag_hangs_from_what_is_drawn_not_from_its_frame() -> void:
+	var airfield := _airfield()
+	for node in airfield.thing_nodes():
+		if node.sprite_name == "hangar_open":
+			assert_true(node.drawn_rect().position.y > node.screen_rect().position.y)
+		if node.lines.is_empty():
+			continue
+		var image := node.sprite.texture.get_image()
+		for frame in node.sprite.frames:
+			var size := node.sprite.frame_size
+			var used := image.get_region(Rect2i(Vector2i(frame * size.x, 0), size)).get_used_rect()
+			assert_true(node.drawn_rect().position.y <= node.screen_rect().position.y + used.position.y, node.sprite_name)
+	airfield.free()
+
+
+func test_the_tag_goes_when_the_pointer_leaves() -> void:
+	var airfield := _airfield()
+	_point_at(airfield, _plane(airfield, "/a-1"))
+	airfield.notification(Node.NOTIFICATION_WM_MOUSE_EXIT)
 	airfield._process(STEP)
-	var texts := airfield.labels().map(func(label: Dictionary) -> String: return label["text"])
-	assert_true(texts.has("feature/waits"), str(texts))
+	assert_eq(_tag_lines(airfield), [])
+	airfield.free()
+
+
+func test_the_tower_and_the_notice_use_tags() -> void:
+	var airfield := _airfield()
+	var model := F.airfield([] as Array[ProjectModel])
+	model.problem = "Taxilane not found"
+	airfield.show_view(StandMapper.map(model))
+	airfield.show_notice("Could not open")
+	airfield._process(STEP)
+	assert_eq(_tag_lines(airfield), [["Taxilane not found"], ["Could not open"]])
 	airfield.free()
 
 
@@ -89,11 +163,7 @@ func test_a_click_on_a_plane_opens_its_worktree() -> void:
 	var airfield := _airfield()
 	var clicked: Array[String] = []
 	airfield.worktree_clicked.connect(func(path: String) -> void: clicked.append(path))
-	var click := InputEventMouseButton.new()
-	click.button_index = MOUSE_BUTTON_LEFT
-	click.pressed = true
-	click.position = airfield.to_global(_opaque_point(_plane(airfield, "/a-2")))
-	airfield._unhandled_input(click)
+	assert_true(airfield.open_at(airfield.to_global(_opaque_point(_plane(airfield, "/a-2")))))
 	assert_eq(clicked, ["/a-2"] as Array[String])
 	airfield.free()
 
@@ -126,11 +196,33 @@ func test_a_round_moves_everything_at_once() -> void:
 		var node := child as ThingNode
 		assert_true(node.depth >= last, "%s out of order" % node.sprite_name)
 		last = node.depth
-	var paints := airfield.ground_paints()
-	airfield.position += Vector2(4, 0)
-	airfield.scale = Vector2(2, 2)
-	airfield._notification(Node2D.NOTIFICATION_TRANSFORM_CHANGED)
-	assert_true(airfield.ground_paints() > paints, "the ground waits for the next frame")
+	assert_eq(airfield.ground_paints(), 2, "the ground waits for the next frame")
+	airfield.free()
+
+
+func test_the_notice_stays_in_the_window_when_zoomed_and_panned() -> void:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var before := root.size
+	root.size = Vector2i(1280, 720)
+	var airfield := _airfield()
+	airfield.scale = Vector2(6, 6)
+	airfield.position = Vector2(-2000, -300)
+	airfield.show_notice("Could not open the worktree: boom")
+	airfield._process(STEP)
+	var window := airfield.get_viewport_rect()
+	var tag: Dictionary = airfield.tags()[-1]
+	assert_true(window.encloses(tag["rect"]), "%s leaves %s" % [tag["rect"], window])
+	assert_true((tag["lines"][0] as String).begins_with("COULD NOT OPEN"))
+	airfield.free()
+	root.size = before
+
+
+func test_a_zoomed_plane_is_named_where_the_pointer_rests() -> void:
+	var airfield := _airfield()
+	airfield.scale = Vector2(6, 6)
+	airfield.position = Vector2(-700, -300)
+	_point_at(airfield, _plane(airfield, "/a-1"))
+	assert_eq(_tag_lines(airfield), [["feature/waits"]])
 	airfield.free()
 
 

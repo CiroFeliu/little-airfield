@@ -6,7 +6,9 @@ signal worktree_clicked(path: String)
 const PlaneState := AirfieldView.PlaneState
 const Look := AirfieldView.Look
 const TILE := AirfieldLayout.TILE
-const LABEL_SIZE := 8
+const TAG_SCALE := 2
+const TOWER_TOP := Vector2(0, -126)
+const NOWHERE := Vector2.INF
 const TAIL_SLOTS: Array[int] = [60, 43, 27]
 const TOOLBOX_PILE_WIDTH := 2
 const NOTICE_SECONDS := 6.0
@@ -38,7 +40,7 @@ var _crew := GroundCrew.new(_traffic)
 var _pending_labels: Array[Dictionary] = []
 var _label_layer := LabelLayer.new()
 var _things: Array[Dictionary] = []
-var _hovered := Vector2(-1, -1)
+var _hovered := NOWHERE
 var _offset := Vector2.ZERO
 var _size := Vector2i.ZERO
 var _ground := PaintedGround.new(_draw_ground)
@@ -61,6 +63,7 @@ var _order_dirty := true
 
 
 func _init() -> void:
+	_label_layer.lettering = _lettering
 	add_child(_ground)
 	add_child(_shadow_layer)
 	add_child(_thing_layer)
@@ -95,6 +98,8 @@ func show_view(next: AirfieldView) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSFORM_CHANGED:
 		_show_frame()
+	elif what == NOTIFICATION_WM_MOUSE_EXIT:
+		_hovered = NOWHERE
 
 
 func show_notice(text: String) -> void:
@@ -106,8 +111,16 @@ func airfield_size() -> Vector2i:
 	return _size
 
 
+func ground_origin() -> Vector2:
+	return _screen(Vector2.ZERO)
+
+
 func ground_paints() -> int:
 	return _ground.paints
+
+
+func tags() -> Array[Dictionary]:
+	return _label_layer.tags()
 
 
 func labels() -> Array[Dictionary]:
@@ -145,18 +158,16 @@ static func pick(hits: Array[Dictionary], point: Vector2) -> String:
 	return ""
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	var motion := event as InputEventMouseMotion
-	if motion != null:
-		_hovered = to_local(motion.position)
-		return
-	var click := event as InputEventMouseButton
-	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
-		return
-	var key := pick(_hits(), to_local(click.position))
-	if key != "":
-		worktree_clicked.emit(key)
-		get_viewport().set_input_as_handled()
+func hover_at(point: Vector2) -> void:
+	_hovered = point
+
+
+func open_at(point: Vector2) -> bool:
+	var key := pick(_hits(), to_local(point))
+	if key == "":
+		return false
+	worktree_clicked.emit(key)
+	return true
 
 
 func _hits() -> Array[Dictionary]:
@@ -182,8 +193,13 @@ func _process(delta: float) -> void:
 func _show_frame() -> void:
 	_show_dynamic()
 	if is_inside_tree():
-		_ground.refresh(hash([_plan, _offset]), get_global_transform(), Vector2i(get_viewport_rect().size))
+		_ground.refresh(hash([_plan, _offset]), _seen_area())
 	_show_labels()
+
+
+func _seen_area() -> Rect2:
+	var seen := get_global_transform().affine_inverse() * get_viewport_rect()
+	return seen.merge(Rect2(Vector2.ZERO, Vector2(_size)))
 
 
 func _screen(ground: Vector2) -> Vector2:
@@ -297,8 +313,14 @@ func _show_labels() -> void:
 	_pending_labels = _sign.duplicate()
 	_label_hovered()
 	if _notice != "":
-		_label(_notice, Vector2(8, 12), Palette.SAND, _size.x - 16)
-	_label_layer.show_labels(_pending_labels, global_position, scale.x)
+		_pending_labels.append({"lines": [_notice], "ink": Palette.INK})
+	var window := get_viewport_rect().size if is_inside_tree() else Vector2(_size) * scale
+	var pixel := _tag_pixel() if not _pending_labels.is_empty() else 1
+	_label_layer.show_labels(_pending_labels, global_position, scale.x, window, pixel)
+
+
+static func _tag_pixel() -> int:
+	return maxi(1, roundi(TAG_SCALE * maxf(DisplayServer.screen_get_scale(), 1.0)))
 
 
 func _collect_traffic() -> void:
@@ -314,15 +336,14 @@ func _collect_traffic() -> void:
 
 
 func _label_hovered() -> void:
+	if _hovered == NOWHERE:
+		return
+	var hovered := to_local(_hovered)
 	for index in range(_info_nodes.size() - 1, -1, -1):
 		var node := _info_nodes[index]
-		var rect := node.screen_rect()
-		if not rect.has_point(_hovered):
+		if not node.rests_under(hovered):
 			continue
-		var at := Vector2(rect.position.x, rect.position.y - 2)
-		for line in node.lines:
-			_label(line, at, Palette.WHITE, maxf(rect.size.x, 120.0))
-			at.y += LABEL_SIZE + 3
+		_pending_labels.append({"lines": node.lines, "anchor": node.drawn_rect(), "ink": Palette.INK})
 		return
 
 
@@ -341,6 +362,8 @@ static func _drawn_before(a: Dictionary, b: Dictionary) -> bool:
 	if a["depth"] != b["depth"]:
 		return a["depth"] < b["depth"]
 	return a["order"] < b["order"]
+
+
 func _draw_ground(canvas: CanvasItem) -> void:
 	var tiles: IsoSprite = _sprites["tiles"]
 	var cols := ceili(layout.size.x / float(TILE)) + GROUND_BLEED
@@ -411,7 +434,7 @@ func _collect_buildings() -> void:
 	var tower_ground := Vector2(layout.tower.position) + TOWER_FOOT
 	_add("tower", tower_ground)
 	if view.tower_sign != "":
-		_label(view.tower_sign, _screen(tower_ground) + Vector2(30, -112), Palette.RED)
+		_pending_labels.append({"lines": [view.tower_sign], "anchor": Rect2(_screen(tower_ground) + TOWER_TOP, Vector2.ZERO), "ink": Palette.RED})
 	for index in view.sheds.size():
 		_collect_shed(view.sheds[index], layout.sheds[index])
 	for index in view.hangars.size():
@@ -531,28 +554,23 @@ func _collect_cone(stand: AirfieldView.StandView) -> void:
 
 func _collect_mechanic(stand: AirfieldView.StandView, mechanic: MechanicMotion, index: int) -> void:
 	var id := "%s:mechanic:%d" % [stand.key, index]
+	var lines: Array[String] = [stand.label]
 	if mechanic.is_walking():
-		_collect_walker(mechanic, stand.key, id)
+		_collect_walker(mechanic, stand.key, id, lines)
 		return
 	var ground := mechanic.place
 	var plane := ground - GroundCrew.foot(stand, Vector2.ZERO, index)
 	var faces_left := _screen(plane).x < _screen(ground).x
 	match mechanic.look:
 		Look.WORKING:
-			_add("mechanic_working", ground, int(elapsed * 8.0 + index) % 4, faces_left, stand.key, 0.0, false, [], id)
+			_add("mechanic_working", ground, int(elapsed * 8.0 + index) % 4, faces_left, stand.key, 0.0, false, lines, id)
 		Look.WAITING:
-			_add("mechanic_waiting", ground, int(elapsed * 4.0 + index) % 2, false, stand.key, 0.0, false, [], id)
+			_add("mechanic_waiting", ground, int(elapsed * 4.0 + index) % 2, false, stand.key, 0.0, false, lines, id)
 		Look.RESTING:
-			_add("mechanic_resting", ground, int(elapsed * 0.8 + index) % 2, faces_left, stand.key, 0.0, false, [], id)
+			_add("mechanic_resting", ground, int(elapsed * 0.8 + index) % 2, faces_left, stand.key, 0.0, false, lines, id)
 
 
-func _collect_walker(mechanic: MechanicMotion, key: String, id: String) -> void:
+func _collect_walker(mechanic: MechanicMotion, key: String, id: String, lines: Array[String] = []) -> void:
 	var facing: Array = SPRITE_FACING[mechanic.heading()]
-	_add(WALKS[mechanic.look] + facing[0], mechanic.position(), mechanic.step(), facing[1], key, 0.0, false, [], id)
+	_add(WALKS[mechanic.look] + facing[0], mechanic.position(), mechanic.step(), facing[1], key, 0.0, false, lines, id)
 	_things[-1]["opacity"] = mechanic.opacity()
-
-
-func _label(text: String, at: Vector2, color: Color, max_width: float = -1.0) -> void:
-	if text == "":
-		return
-	_pending_labels.append({"text": text, "at": at, "color": color, "size": LABEL_SIZE, "max_width": max_width})

@@ -40,8 +40,9 @@ godot --path .
 
 The import is only needed the first time and after updating. Each registered project becomes a hangar, or a small shed when nothing is happening in it, and each worktree a plane.
 
-- Rest the pointer on a plane, a hangar or a shed to read its name.
+- Names are painted on wings, hangars and sheds, cut when they're too long. Rest the pointer on a plane, a mechanic, a hangar or a shed to read the whole name.
 - Click a plane or a mechanic to open that worktree, the same as Cmd+E in Taxilane's app: it runs `taxilane open <worktree>` in the runner chosen there.
+- Pinch on the trackpad or turn the mouse wheel to zoom around the pointer, or press Cmd+`=` and Cmd+`-` (Ctrl on Linux and Windows). Zoomed in, move around with two fingers, by dragging, or with the arrow keys. Cmd+`0`, or zooming all the way out, shows the whole airfield again and lets it fit the window on its own. While the window isn't in front, scrolling over it changes nothing.
 
 It finds `taxilane` on your `PATH`, or in `/opt/homebrew/bin`, `/usr/local/bin` or `~/.local/bin`; set `LITTLE_AIRFIELD_TAXILANE` to use another one.
 
@@ -117,7 +118,7 @@ It opens a window three times, six seconds each, and prints the CPU, the CPU per
 
 ## Drawing the art
 
-The sprites in `art/iso/` and the app icon are rendered from small 3D models written in Python, in `tools/iso_art/`. They use Blender as a Python module (`bpy`), so the Blender app isn't needed. The look is described in the proof of concept's [art direction](openspec/changes/archive/2026-12-17-proof-of-concept/art-direction.md).
+The sprites in `art/iso/` and the app icon are rendered from small 3D models written in Python, in `tools/iso_art/`. They use Blender as a Python module (`bpy`), so the Blender app isn't needed. The look is described in the proof of concept's [art direction](openspec/changes/archive/2026-12-17-proof-of-concept/art-direction.md); the lettering and its plates were redrawn later, in [readable names](openspec/changes/archive/2026-12-17-readable-names/design.md).
 
 You need [uv](https://docs.astral.sh/uv/). `bpy` only installs on Python 3.13, and the script fetches it with the versions pinned in `tools/iso_art/requirements.txt`, so there is no environment to set up. Render every sprite and the icon again:
 
