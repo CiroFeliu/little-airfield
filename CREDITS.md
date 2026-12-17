@@ -1,8 +1,26 @@
 # Credits
 
-## Art
+## Isometric art
 
-Every image under `art/` is drawn for Little Airfield by `tools/draw_sprites.gd`, from pixel matrices written in that script, and is covered by the repository's [Apache-2.0](LICENSE) licence. No asset pack, traced image or third-party sprite is used. The references studied for proportions and gestures are listed in `openspec/changes/proof-of-concept/art-direction.md`; nothing was copied from them.
+Every image under `art/iso/` is made for Little Airfield by the scripts in `tools/iso_art/`, from models and pixel matrices written in those scripts, and is covered by the repository's [Apache-2.0](LICENSE) licence. No asset pack, downloaded model, traced image or image generator is used. Its palette is also made for this project.
+
+- Planes: `plane_sw`, `plane_sw_open`, `plane_ne`, `plane_sw_shadow`, `plane_ne_shadow`, `tail`
+- Mechanics: `mechanic_working`, `mechanic_waiting`, `mechanic_resting`
+- Buildings: `hangar_open`, `hangar_closed`, `shed`, `tower`
+- Ground: `tiles`
+- Things around: `cone`, `toolbox`, `tree`, `bush`, `drums`, `corner`, `cat`, `pump`, `windsock`
+
+The scripts use [Blender](https://www.blender.org)'s Python module (GPL-3.0-or-later) as a tool. It isn't included in the repository or the app, and its licence doesn't cover the images made with it.
+
+To draw them again you need [uv](https://docs.astral.sh/uv/). The folder is optional; it gets a sheet with every sprite and a sample scene at scales 1 to 3:
+
+```sh
+./scripts/render_art.sh local/iso
+```
+
+## Flat art
+
+Every image directly under `art/` is drawn for Little Airfield by `tools/draw_sprites.gd`, from pixel matrices written in that script, and is covered by the repository's [Apache-2.0](LICENSE) licence. No asset pack, traced image or third-party sprite is used. The references studied for proportions and gestures are listed in `openspec/changes/proof-of-concept/art-direction.md`; nothing was copied from them.
 
 - `art/mechanic_working.png`, `art/mechanic_waiting.png`, `art/mechanic_resting.png`
 - `art/plane_south.png`, `art/plane_south_open.png`, `art/plane_east.png`, `art/plane_shadow_east.png`

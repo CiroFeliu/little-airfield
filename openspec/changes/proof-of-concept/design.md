@@ -79,27 +79,38 @@ Alternative considered: real-time 3D in Godot (low-resolution orthographic camer
 
 ### Art (contract between art and scene)
 
-- Rendered by the art session's pipeline into `art/iso/`, from models kept in the repository, with its own palette recorded in `art-direction.md` and `CREDITS.md`. Running it twice gives the same bytes. The flat sprites in `art/` stay only until each isometric one exists.
+- Rendered by `scripts/render_art.sh` into `art/iso/`, from the models in `tools/iso_art/`, with its own palette recorded in `art-direction.md` and `CREDITS.md`. Running it twice gives the same bytes. The flat sprites in `art/` stay only until each isometric one exists.
 - Every sprite is a PNG strip of frames laid out horizontally, imported with no filter. Its anchor is the ground point under the centre of its footprint: in the frame, the middle column, `(W + D) / 4` pixels above the bottom edge, for a footprint of `W×D` ground px. Planes are rendered facing down-left (the plan's south, towards the runway) and up-right (the plan's north, seen from behind); the scene mirrors them for down-right (east, along the runway) and up-left (west, the holding line). Mechanics face the viewer; the scene mirrors them so they face their plane.
 
 | File | Frame | Frames | Footprint (ground px) | What |
 |---|---|---|---|---|
-| `art/iso/tiles.png` | 32×16 | 8 | 16×16 | grass, grass variant, apron, stand marking, taxiway, taxiway line, runway, runway centreline |
-| `art/iso/plane_sw.png` | 80×64 | 2 | 48×32 | Facing down-left, propeller still and turning |
-| `art/iso/plane_sw_open.png` | 80×64 | 1 | 48×32 | The same with cowling and panels open |
-| `art/iso/plane_ne.png` | 80×64 | 2 | 48×32 | Facing up-right, seen from behind, propeller frames |
-| `art/iso/mechanic_working.png` | 24×32 | 4 | 8×8 | Wrench moving |
-| `art/iso/mechanic_waiting.png` | 24×32 | 2 | 8×8 | Orange paddles up, arms crossing |
-| `art/iso/mechanic_resting.png` | 24×32 | 2 | 8×8 | Sitting on a crate with a cup |
-| `art/iso/hangar_open.png` | 160×128 | 1 | 96×64 | Doors open on the down-left face, dark inside |
-| `art/iso/hangar_closed.png` | 160×128 | 1 | 96×64 | Doors shut |
-| `art/iso/shed.png` | 64×56 | 1 | 32×32 | Small closed shed |
+| `art/iso/tiles.png` | 32×16 | 12 | 16×16 | grass, grass variant, apron, stand marking, taxiway, taxiway line, runway, runway centreline, grass with flowers, tall grass, cracked apron, worn apron |
+| `art/iso/plane_sw.png` | 88×72 | 2 | 48×32 | Facing down-left, propeller still and turning |
+| `art/iso/plane_sw_open.png` | 88×72 | 1 | 48×32 | The same with cowling and panels open |
+| `art/iso/plane_ne.png` | 88×72 | 2 | 48×32 | Facing up-right, seen from behind, propeller frames |
+| `art/iso/plane_sw_shadow.png` | 88×72 | 1 | 48×32 | Shadow of both down-left planes, drawn under them on the ground |
+| `art/iso/plane_ne_shadow.png` | 88×72 | 1 | 48×32 | Shadow of the up-right plane |
+| `art/iso/mechanic_working.png` | 48×48 | 4 | 16×16 | Turned to the right, wrench moving |
+| `art/iso/mechanic_waiting.png` | 48×48 | 2 | 16×16 | Orange paddles up, arms crossing |
+| `art/iso/mechanic_resting.png` | 48×48 | 2 | 16×16 | Turned to the right, sitting on a crate with a cup |
+| `art/iso/hangar_open.png` | 160×136 | 1 | 96×64 | Doors open on the down-left face, dark inside |
+| `art/iso/hangar_closed.png` | 160×136 | 1 | 96×64 | Doors shut |
+| `art/iso/shed.png` | 64×64 | 1 | 32×32 | Small closed shed |
 | `art/iso/tower.png` | 64×112 | 1 | 32×32 | Control tower |
-| `art/iso/tail.png` | 24×24 | 1 | — | A tail fin in a dark doorway |
-| `art/iso/cone.png` | 16×16 | 1 | 8×8 | Warning cone |
-| `art/iso/toolbox.png` | 16×16 | 1 | 8×8 | Open toolbox |
+| `art/iso/tail.png` | 40×32 | 1 | 8×8 | A tail fin in a dark doorway |
+| `art/iso/cone.png` | 16×20 | 1 | 8×8 | Warning cone |
+| `art/iso/toolbox.png` | 24×24 | 1 | 8×8 | Open toolbox |
+| `art/iso/tree.png` | 40×56 | 1 | 16×16 | Round tree |
+| `art/iso/bush.png` | 32×24 | 1 | 16×8 | Flowering bush |
+| `art/iso/drums.png` | 40×32 | 1 | 16×16 | Two oil drums and a tyre |
+| `art/iso/corner.png` | 48×48 | 1 | 16×16 | Parasol, crate with a mug, plant |
+| `art/iso/cat.png` | 20×16 | 1 | 8×8 | Sleeping cat |
+| `art/iso/pump.png` | 24×36 | 1 | 8×8 | Fuel pump |
+| `art/iso/windsock.png` | 56×56 | 4 | 8×8 | Windsock moving |
 
-- The plane's shadow during take-off is drawn by the scene as a flat dark ellipse under it, so it needs no sprite.
+- Shadows fall straight down, so a mirrored sprite keeps a correct one. They are baked into each sprite in one translucent colour, except the planes', which are separate sheets with the plane's frame and anchor: during the take-off the scene keeps the shadow on the ground and lifts only the plane.
+- The last seven rows are scenery with no meaning: the scene can place them anywhere outside the stands, or leave them out.
+- The generator needs Blender's Python module (`bpy`, pinned in `tools/iso_art/requirements.txt`), which `uv` downloads into its own cache. It's only needed to draw the art again, never to run or test the app. Alternative considered: Godot's headless renderer, left out because headless runs draw nothing and it has no bevels, remeshing or curves to model with.
 - The art session may change sizes in this table when its renders need it; the change goes in this table in the same commit, and the scene reads sizes from one place.
 - The three mechanic looks differ in pose, in motion (fast wrench, wide paddle swing, almost still) and in colour (the paddles are the only orange on the field), so the spec's "at a glance" holds even at scale 1.
 - Text (hangar names, branch labels, tower sign) uses Godot's default font at a small size with antialiasing off. Alternative considered: a pixel font drawn by code, left for later because labels are secondary to the drawings.
