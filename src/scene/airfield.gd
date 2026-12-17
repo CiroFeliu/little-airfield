@@ -21,10 +21,13 @@ var _plane_positions := {}
 var _facing_west := {}
 var _take_offs := {}
 var _font: Font
+var _pending_labels: Array[Dictionary] = []
+var _label_layer := LabelLayer.new()
 
 
 func _ready() -> void:
 	_font = ThemeDB.fallback_font
+	add_child(_label_layer)
 	_sheets = {
 		"working": SpriteSheet.load_strip("mechanic_working", MECHANIC_SIZE, 4),
 		"waiting": SpriteSheet.load_strip("mechanic_waiting", MECHANIC_SIZE, 2),
@@ -90,6 +93,7 @@ func _stand_origin(stand: AirfieldView.StandView) -> Vector2i:
 
 
 func _draw() -> void:
+	_pending_labels = []
 	_draw_ground()
 	_draw_tower()
 	for index in view.sheds.size():
@@ -102,6 +106,7 @@ func _draw() -> void:
 		_draw_plane(stand)
 	for stand in view.all_stands():
 		_draw_mechanics(stand)
+	_label_layer.show_labels(_pending_labels, global_position, scale.x)
 
 
 func _tile(index: int, at: Vector2i, placeholder: Color) -> void:
@@ -135,7 +140,7 @@ func _draw_tower() -> void:
 func _draw_hangar(hangar: AirfieldView.HangarView, rect: Rect2i) -> void:
 	var sheet: SpriteSheet = _sheets["hangar_closed" if hangar.closed else "hangar_open"]
 	sheet.draw(self, Vector2(rect.position), 0, Palette.RED if hangar.closed else Palette.STEEL)
-	_label(hangar.name, Vector2(rect.position.x, rect.position.y + 10), Palette.WHITE)
+	_label(hangar.name, Vector2(rect.position.x + 3, rect.position.y + 10), Palette.WHITE, AirfieldLayout.HANGAR_SIZE.x - 6)
 	if not hangar.closed:
 		for index in mini(hangar.stored, TAIL_SLOTS.size()):
 			var at := rect.position + Vector2i(TAIL_SLOTS[index], rect.size.y - TAIL_RISE)
@@ -146,6 +151,7 @@ func _draw_hangar(hangar: AirfieldView.HangarView, rect: Rect2i) -> void:
 
 func _draw_shed(shed: AirfieldView.ShedView, rect: Rect2i) -> void:
 	_sheets["shed"].draw(self, Vector2(rect.position), 0, Palette.SLATE)
+	_label(shed.name, Vector2(rect.position.x, rect.end.y + 7), Palette.WHITE, AirfieldLayout.SHED_PITCH.x - 2)
 	for index in shed.parked:
 		var pile := Vector2i(index % TOOLBOX_PILE_WIDTH * 4, -(index / TOOLBOX_PILE_WIDTH) * 3)
 		var at := Vector2i(rect.end.x + 2, rect.end.y - 16) + pile
@@ -158,7 +164,7 @@ func _draw_stand(stand: AirfieldView.StandView) -> void:
 	var origin: Vector2i = layout.stands[stand.key]
 	_tile(3, origin + Vector2i(TILE, 0), Palette.SAND)
 	_tile(3, origin + Vector2i(TILE * 2, 0), Palette.SAND)
-	_label(stand.label, Vector2(origin.x, origin.y + AirfieldLayout.STAND_SIZE.y - 4), Palette.WHITE)
+	_label(stand.label, Vector2(origin.x + 2, origin.y + AirfieldLayout.STAND_SIZE.y - 4), Palette.WHITE, AirfieldLayout.STAND_SIZE.x - 4)
 	if stand.warning:
 		_sheets["cone"].draw(self, Vector2(origin + Vector2i(0, 16)), 0, Palette.ORANGE)
 
@@ -220,7 +226,7 @@ func _draw_mechanic(look: Look, at: Vector2, offset: int) -> void:
 			_sheets["resting"].draw(self, at, frame, Palette.STEEL)
 
 
-func _label(text: String, at: Vector2, color: Color) -> void:
+func _label(text: String, at: Vector2, color: Color, max_width: float = -1.0) -> void:
 	if text == "":
 		return
-	draw_string(_font, at.round(), text, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, color)
+	_pending_labels.append({"text": text, "at": at, "color": color, "size": LABEL_SIZE, "max_width": max_width})
