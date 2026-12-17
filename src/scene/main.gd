@@ -1,6 +1,8 @@
 extends Node2D
 
 const USAGE_EXIT := 2
+const FPS_FOCUSED := 15
+const FPS_IN_BACKGROUND := 6
 
 var _airfield: Airfield
 var _previous: AirfieldModel = null
@@ -9,6 +11,9 @@ var _opener: WorktreeOpener
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Palette.INK)
+	Engine.max_fps = FPS_FOCUSED
+	get_window().focus_entered.connect(func() -> void: Engine.max_fps = FPS_FOCUSED)
+	get_window().focus_exited.connect(func() -> void: Engine.max_fps = FPS_IN_BACKGROUND)
 	var options := LaunchOptions.parse(OS.get_cmdline_user_args())
 	if options.error != "":
 		printerr(options.error)

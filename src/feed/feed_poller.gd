@@ -1,7 +1,7 @@
 class_name FeedPoller
 extends RefCounted
 
-const PAUSE_SECONDS := 5.0
+const PAUSE_SECONDS := 10.0
 const SLEEP_SLICE_MSEC := 50
 
 var _runner: CommandRunner

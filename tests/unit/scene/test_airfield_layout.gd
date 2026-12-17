@@ -10,20 +10,20 @@ func _two_projects() -> AirfieldView:
 
 
 func test_scale_is_three_when_it_fits() -> void:
-	assert_eq(AirfieldLayout.scale_for(Vector2i(400, 200), Vector2i(1280, 720)), 3)
+	assert_eq(AirfieldLayout.scale_for(Vector2i(400, 200), Vector2i(1280, 720)), 3.0)
 
 
 func test_scale_drops_to_two_when_three_is_too_wide() -> void:
-	assert_eq(AirfieldLayout.scale_for(Vector2i(500, 200), Vector2i(1280, 720)), 2)
+	assert_eq(AirfieldLayout.scale_for(Vector2i(500, 200), Vector2i(1280, 720)), 2.5)
 
 
 func test_scale_never_goes_below_one() -> void:
-	assert_eq(AirfieldLayout.scale_for(Vector2i(5000, 3000), Vector2i(1280, 720)), 1)
+	assert_eq(AirfieldLayout.scale_for(Vector2i(5000, 3000), Vector2i(1280, 720)), 1.0)
 
 
 func test_scale_doubles_its_ceiling_on_a_retina_screen() -> void:
-	assert_eq(AirfieldLayout.scale_for(Vector2i(400, 200), Vector2i(2560, 1440), 2.0), 6)
-	assert_eq(AirfieldLayout.scale_for(Vector2i(400, 200), Vector2i(1280, 720), 2.0), 3)
+	assert_eq(AirfieldLayout.scale_for(Vector2i(400, 200), Vector2i(2560, 1440), 2.0), 6.0)
+	assert_eq(AirfieldLayout.scale_for(Vector2i(400, 200), Vector2i(1280, 720), 2.0), 3.0)
 
 
 func test_hangars_are_placed_left_to_right_in_project_order() -> void:
@@ -76,7 +76,7 @@ func test_first_in_line_is_closest_to_where_the_take_off_starts() -> void:
 	var y := F.worktree("/y")
 	y.build_waiting = 2
 	var layout := AirfieldLayout.build(StandMapper.map(F.airfield([F.project("alpha", [x, y] as Array[WorktreeModel])] as Array[ProjectModel])))
-	assert_true(layout.holding[0].x < layout.holding[1].x)
+	assert_true(layout.holding[0].x > layout.holding[1].x)
 
 
 func test_many_stands_wrap_into_rows() -> void:

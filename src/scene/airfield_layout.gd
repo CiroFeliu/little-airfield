@@ -17,6 +17,7 @@ const RUNWAY_HEIGHT := 48
 const HOLDING_SPACING := 56
 const RUNWAY_SPACING := 64
 const MAX_SCALE := 3
+const SCALE_STEPS := 2
 const MAX_BAND_WIDTH := 960
 
 var size := Vector2i.ZERO
@@ -67,10 +68,11 @@ static func build(view: AirfieldView) -> AirfieldLayout:
 	var taxiway_top := apron_bottom + GAP / 2
 	layout.taxiway = Rect2i(0, taxiway_top, width_needed, TAXIWAY_HEIGHT)
 	layout.runway = Rect2i(0, taxiway_top + TAXIWAY_HEIGHT + GAP / 2, width_needed, RUNWAY_HEIGHT)
+	var east := width_needed - MARGIN - PLANE_SIZE.x
 	for index in view.holding.size():
-		layout.holding.append(Vector2i(MARGIN + index * HOLDING_SPACING, taxiway_top))
+		layout.holding.append(Vector2i(east - index * HOLDING_SPACING, taxiway_top))
 	for index in view.runway.size():
-		layout.runway_slots.append(Vector2i(MARGIN + index * RUNWAY_SPACING, layout.runway.position.y + (RUNWAY_HEIGHT - PLANE_SIZE.y) / 2))
+		layout.runway_slots.append(Vector2i(east - index * RUNWAY_SPACING, layout.runway.position.y + (RUNWAY_HEIGHT - PLANE_SIZE.y) / 2))
 	layout.size = Vector2i(width_needed, layout.runway.end.y + MARGIN)
 	return layout
 
@@ -113,12 +115,13 @@ static func _bands(widths: Array[int]) -> Array:
 	return bands
 
 
-static func scale_for(airfield_size: Vector2i, window: Vector2i, screen_scale: float = 1.0) -> int:
+static func scale_for(airfield_size: Vector2i, window: Vector2i, screen_scale: float = 1.0) -> float:
 	var largest := maxi(1, roundi(MAX_SCALE * maxf(screen_scale, 1.0)))
-	for candidate in range(largest, 1, -1):
+	for step in range(largest * SCALE_STEPS, SCALE_STEPS, -1):
+		var candidate := step / float(SCALE_STEPS)
 		if airfield_size.x * candidate <= window.x and airfield_size.y * candidate <= window.y:
 			return candidate
-	return 1
+	return 1.0
 
 
 static func _others(hangar: AirfieldView.HangarView) -> Array[AirfieldView.StandView]:

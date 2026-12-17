@@ -46,15 +46,15 @@ A project with no active worktree and no failed `status` SHALL be a small shed i
 - **THEN** 3 hangars and 27 sheds are drawn, and the airfield fits the window
 
 ### Requirement: The whole airfield fits the window
-The scene SHALL draw at an integer pixel scale, the largest from 1 to 3 times the screen's scale factor (rounded) at which the whole airfield fits the window, and SHALL recompute it when the window or the model changes size. On a screen with a scale factor above 1 the window SHALL open at its size times that factor, so it keeps its size on screen.
+The scene SHALL draw at a pixel scale in half steps, the largest from 1 to 3 times the screen's scale factor (rounded) at which the whole airfield fits the window, and SHALL recompute it when the window or the model changes size. On a screen with a scale factor above 1 the window SHALL open at its size times that factor, so it keeps its size on screen.
 
 #### Scenario: Retina screen
 - **WHEN** the screen's scale factor is 2 and the airfield fits the window at scale 6
 - **THEN** it is drawn at scale 6, the same size on screen as scale 3 on a screen with factor 1
 
 #### Scenario: Many worktrees
-- **WHEN** the airfield is wider than the window at scale 3 but fits at scale 2
-- **THEN** it is drawn at scale 2 with no pixel blurred
+- **WHEN** the airfield is wider than the window at scale 3 but fits at scale 2.5
+- **THEN** it is drawn at scale 2.5 with nearest filtering, so no pixel is blurred
 
 ### Requirement: One mechanic per agent, in one of three looks
 Each agent of a worktree SHALL be a mechanic next to its plane. `working` SHALL look like repairing the plane, `blocked` like waving marshalling paddles, and `done`, `idle`, `null` or an unknown state like resting. The three looks SHALL differ in pose, motion and colour, so they can be told apart without reading text.

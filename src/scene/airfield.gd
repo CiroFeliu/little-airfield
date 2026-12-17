@@ -139,9 +139,9 @@ func _process(delta: float) -> void:
 func _resting_heading(stand: AirfieldView.StandView) -> String:
 	match stand.plane:
 		PlaneState.HOLDING:
-			return "west"
-		PlaneState.ON_RUNWAY:
 			return "east"
+		PlaneState.ON_RUNWAY:
+			return "west"
 	return "south"
 
 
@@ -338,10 +338,13 @@ func _collect_scenery() -> void:
 			_add("tree" if _noise(cell) % 3 == 0 else "bush", ground)
 			_things[-1]["scenery"] = true
 	_add("windsock", Vector2(layout.size.x - TILE, layout.taxiway.position.y - 6), int(elapsed * 3.0) % 4)
+	_things[-1]["scenery"] = true
 	if not layout.hangars.is_empty():
 		var first := layout.hangars[0]
 		_add("drums", Vector2(first.position.x - 6, first.position.y + 12))
+		_things[-1]["scenery"] = true
 		_add("pump", Vector2(layout.tower.end.x + 4, layout.tower.end.y + 4))
+		_things[-1]["scenery"] = true
 
 
 func _collect_plane(stand: AirfieldView.StandView) -> void:
@@ -383,11 +386,12 @@ func _collect_take_off(stand: AirfieldView.StandView) -> void:
 	if t >= TAKE_OFF_SECONDS:
 		return
 	var progress := t / TAKE_OFF_SECONDS
-	var start := Vector2(AirfieldLayout.MARGIN + AirfieldLayout.PLANE_SIZE.x / 2.0, layout.runway.position.y + AirfieldLayout.RUNWAY_HEIGHT / 2.0)
-	var ground := start + Vector2(progress * progress * (layout.size.x + AirfieldLayout.PLANE_SIZE.x), 0)
+	var start := Vector2(layout.size.x - AirfieldLayout.MARGIN - AirfieldLayout.PLANE_SIZE.x / 2.0, layout.runway.position.y + AirfieldLayout.RUNWAY_HEIGHT / 2.0)
+	var ground := start - Vector2(progress * progress * (layout.size.x + AirfieldLayout.PLANE_SIZE.x), 0)
 	var lift := maxf(0.0, progress - 0.4) * TAKE_OFF_CLIMB
-	_add("plane_sw_shadow", ground, 0, true, "", 0.0, true)
-	_add("plane_sw", ground, int(elapsed * 16.0) % 2, true, stand.key, lift)
+	_add("plane_ne_shadow", ground, 0, true, "", 0.0, true)
+	_add("plane_ne", ground, int(elapsed * 16.0) % 2, true, stand.key, lift)
+	_things[-1]["scenery"] = true
 
 
 func _collect_mechanics(stand: AirfieldView.StandView) -> void:
