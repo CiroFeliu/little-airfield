@@ -3,7 +3,17 @@ extends SceneTree
 const ROOT := "res://tests"
 
 
-func _initialize() -> void:
+var _started := false
+
+
+func _process(_delta: float) -> bool:
+	if not _started:
+		_started = true
+		_run_all()
+	return false
+
+
+func _run_all() -> void:
 	var files := _find_tests(ROOT)
 	files.sort()
 	var total := 0
