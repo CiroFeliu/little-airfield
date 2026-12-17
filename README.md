@@ -106,6 +106,24 @@ You need [Godot 4.8](https://godotengine.org) on your `PATH` as `godot` (or set 
 
 It imports the project, runs every test headless and fails when a test fails or the engine prints an error.
 
+## Drawing the art
+
+The sprites in `art/iso/` and the app icon are rendered from small 3D models written in Python, in `tools/iso_art/`. They use Blender as a Python module (`bpy`), so the Blender app isn't needed. The look is described in the proof of concept's [art direction](openspec/changes/archive/2026-12-17-proof-of-concept/art-direction.md).
+
+You need [uv](https://docs.astral.sh/uv/). `bpy` only installs on Python 3.13, and the script fetches it with the versions pinned in `tools/iso_art/requirements.txt`, so there is no environment to set up. Render every sprite and the icon again:
+
+```sh
+./scripts/render_art.sh
+```
+
+The output is the same on every run, so an unchanged model leaves `art/` untouched in Git. After changing the art, import the project again (`godot --headless --path . --import`) before running it.
+
+Give it a folder to also get the sprites side by side and in a sample scene at three scales, without opening Godot:
+
+```sh
+./scripts/render_art.sh local/art-preview
+```
+
 ## Built by AI
 
 Little Airfield is an experiment: its code is written by AI agents, with a person deciding what to build and what is good enough.
