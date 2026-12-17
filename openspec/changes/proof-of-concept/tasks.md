@@ -39,6 +39,13 @@
 - [x] 4.13 Update AGENTS.md: the mapping row for uncommitted changes, the first PoC criterion, and the multirepo gap under "Gaps found in Taxilane"; verify it matches the `airfield-scene` spec
 - [x] 4.8 Document how to run the app, in demo mode and live, in the README; run the commands as written
 
+## 6. Isometric view
+
+- [ ] 6.1 Project the layout to isometric and draw in ground-depth order, with placeholder diamonds and boxes for missing sprites; verify tests for the projection and the draw order, and a demo capture
+- [ ] 6.2 Render every sprite of the isometric table into `art/iso/` from the art pipeline (art session); verify the art test checks sizes and frames against the table
+- [ ] 6.3 Taxi, holding line and take-off along the isometric runway, with the plane mirrored to face where it moves and a shadow under the take-off; verify in demo captures
+- [ ] 6.4 Labels placed from projected anchors; verify they stay readable and fitted in a capture with the live data
+
 ## 5. Checks from AGENTS.md "Checking the work"
 
 - [ ] 5.1 Run `scripts/test.sh` headless and read its output as well as the exit code: no `SCRIPT ERROR` or `ERROR:` lines

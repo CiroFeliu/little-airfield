@@ -62,31 +62,38 @@ Plain `RefCounted` classes in `src/model/`, created by the scaffold before the b
 - Scale (owner's machines reach 30 projects and 80 worktrees): the view sorts worktrees into active (stand on the apron), parked (no agent, changes) and stored (idle), and projects into busy (hangar) and quiet (shed). `PANELS_OPEN` becomes the parked plane and `DEPARTED` worktrees are dropped from the view. Each hangar carries its parked stands and a stored count; each shed carries its parked count. Alternatives considered: scrolling or zooming the camera, which a wallpaper-like scene can't rely on, and hiding idle worktrees entirely, which the owner ruled out ("if it exists, it's shown").
 - The scene redraws from the `AirfieldView` it gets each round. Positions come from a layout function over the view, so the scene node tree is rebuilt only when the set of projects or worktrees changes.
 - Layout, top to bottom: a back row of sheds (wrapping at the airfield's width), the tower and hangars in a row, in front of each hangar its rows of stands and then one parking row where parked planes stand 24 px apart, a taxiway with the holding line starting at its west end, and the runway at the bottom where take-offs run east from the west end. Planes at stands and in parking face south; on the taxiway and runway a plane faces where it moves, and in the holding line it faces the head of the line.
-- Integer scale from 1 to 3, the largest that fits, with nearest filtering and `stretch` off, so pixels stay sharp.
+- Integer scale from 1 to 3 times the screen's scale factor, the largest that fits the projected airfield, with nearest filtering and `stretch` off, so pixels stay sharp.
+
+### Isometric view
+
+The owner rejected the flat top-down view after seeing it ("not even for the PoC"); the target look is the art session's isometric pixel-art render (`art-direction.md`). The layout stays a flat plan in "ground pixels" (16 per tile) and the scene projects it: a ground point `(x, y)` is drawn at `(x - y, (x + y) / 2)`, so one tile becomes a 32×16 diamond. Everything is drawn in order of `x + y` of its ground anchor, so nearer things cover farther ones. Directions: the flat plan's east (the runway) runs down-right on screen and its south (towards the runway) runs down-left.
+
+Alternative considered: real-time 3D in Godot (low-resolution orthographic camera, outline and palette shaders). It would give rotations and altitude for free, but matching a hand-tuned pixel-art finish with shaders is slow and usually looks like cheap 3D; pre-rendered sprites keep the finish in the art pipeline, where it is decided.
 
 ### Art (contract between art and scene)
 
-- Drawn by `tools/draw_sprites.gd`, run headless (`godot --headless --path . -s tools/draw_sprites.gd`), from pixel matrices written in the script, with only the 16 colours of Sweetie 16 (`1a1c2c 5d275d b13e53 ef7d57 ffcd75 a7f070 38b764 257179 29366f 3b5dc9 41a6f6 73eff7 f4f4f4 94b0c2 566c86 333c57`) plus transparency. Running it twice gives the same bytes.
-- Every sprite is a PNG strip of frames laid out horizontally, imported with no filter. Names and frame sizes are fixed:
+- Rendered by the art session's pipeline into `art/iso/`, from models kept in the repository, with its own palette recorded in `art-direction.md` and `CREDITS.md`. Running it twice gives the same bytes. The flat sprites in `art/` stay only until each isometric one exists.
+- Every sprite is a PNG strip of frames laid out horizontally, imported with no filter. Its anchor is the bottom-centre pixel of the frame, which the scene puts on the ground point under the centre of the object's footprint. Planes face down-left (towards the runway) or down-right (along it); the scene mirrors them for up-left and up-right, so only those two are rendered. Mechanics face the viewer; the scene mirrors them so they face their plane.
 
-| File | Frame | Frames | What |
-|---|---|---|---|
-| `art/mechanic_working.png` | 16×32 | 4 | Facing the plane, wrench moving |
-| `art/mechanic_waiting.png` | 16×32 | 2 | Facing the viewer, orange paddles up, arms crossing |
-| `art/mechanic_resting.png` | 16×32 | 2 | Sitting on a crate with a cup, slow breathing |
-| `art/plane_south.png` | 48×32 | 2 | Parked, facing south, propeller still and turning |
-| `art/plane_south_open.png` | 48×32 | 1 | The same with cowling and panels open |
-| `art/plane_east.png` | 48×32 | 2 | Facing east, propeller frames |
-| `art/plane_shadow_east.png` | 48×32 | 1 | Its shadow, for the take-off |
-| `art/hangar_open.png` | 96×64 | 1 | Doors open, dark inside |
-| `art/hangar_closed.png` | 96×64 | 1 | Doors shut |
-| `art/tower.png` | 32×64 | 1 | Control tower |
-| `art/cone.png` | 16×16 | 1 | Warning cone |
-| `art/tiles.png` | 16×16 | 8 | grass, grass variant, apron, stand marking, taxiway line, runway, runway centreline, runway edge |
-| `art/shed.png` | 32×32 | 1 | Small closed shed of a quiet project |
-| `art/tail.png` | 16×16 | 1 | A plane's tail fin seen in a dark doorway, for stored planes |
-| `art/toolbox.png` | 16×16 | 1 | Open toolbox, for a quiet project's parked worktree |
+| File | Frame | Frames | Footprint (ground px) | What |
+|---|---|---|---|---|
+| `art/iso/tiles.png` | 32×16 | 8 | 16×16 | grass, grass variant, apron, stand marking, taxiway, taxiway line, runway, runway centreline |
+| `art/iso/plane_sw.png` | 80×64 | 2 | 48×32 | Facing down-left, propeller still and turning |
+| `art/iso/plane_sw_open.png` | 80×64 | 1 | 48×32 | The same with cowling and panels open |
+| `art/iso/plane_se.png` | 80×64 | 2 | 48×32 | Facing down-right, propeller frames |
+| `art/iso/mechanic_working.png` | 24×32 | 4 | 8×8 | Wrench moving |
+| `art/iso/mechanic_waiting.png` | 24×32 | 2 | 8×8 | Orange paddles up, arms crossing |
+| `art/iso/mechanic_resting.png` | 24×32 | 2 | 8×8 | Sitting on a crate with a cup |
+| `art/iso/hangar_open.png` | 160×128 | 1 | 96×64 | Doors open on the down-left face, dark inside |
+| `art/iso/hangar_closed.png` | 160×128 | 1 | 96×64 | Doors shut |
+| `art/iso/shed.png` | 64×56 | 1 | 32×32 | Small closed shed |
+| `art/iso/tower.png` | 64×112 | 1 | 32×32 | Control tower |
+| `art/iso/tail.png` | 24×24 | 1 | — | A tail fin in a dark doorway |
+| `art/iso/cone.png` | 16×16 | 1 | 8×8 | Warning cone |
+| `art/iso/toolbox.png` | 16×16 | 1 | 8×8 | Open toolbox |
 
+- The plane's shadow during take-off is drawn by the scene as a flat dark ellipse under it, so it needs no sprite.
+- The art session may change sizes in this table when its renders need it; the change goes in this table in the same commit, and the scene reads sizes from one place.
 - The three mechanic looks differ in pose, in motion (fast wrench, wide paddle swing, almost still) and in colour (the paddles are the only orange on the field), so the spec's "at a glance" holds even at scale 1.
 - Text (hangar names, branch labels, tower sign) uses Godot's default font at a small size with antialiasing off. Alternative considered: a pixel font drawn by code, left for later because labels are secondary to the drawings.
 
