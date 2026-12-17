@@ -22,7 +22,7 @@ To draw them again you need [uv](https://docs.astral.sh/uv/). The folder is opti
 
 ## Flat art
 
-Every image directly under `art/`, except `icon.png`, is drawn for Little Airfield by `tools/draw_sprites.gd`, from pixel matrices written in that script, and is covered by the repository's [Apache-2.0](LICENSE) licence. No asset pack, traced image or third-party sprite is used. The references studied for proportions and gestures are listed in `openspec/changes/proof-of-concept/art-direction.md`; nothing was copied from them.
+Every image directly under `art/`, except `icon.png`, is drawn for Little Airfield by `tools/draw_sprites.gd`, from pixel matrices written in that script, and is covered by the repository's [Apache-2.0](LICENSE) licence. No asset pack, traced image or third-party sprite is used. The references studied for proportions and gestures are listed in `openspec/changes/archive/2026-12-17-proof-of-concept/art-direction.md`; nothing was copied from them.
 
 - `art/mechanic_working.png`, `art/mechanic_waiting.png`, `art/mechanic_resting.png`
 - `art/plane_south.png`, `art/plane_south_open.png`, `art/plane_east.png`, `art/plane_shadow_east.png`

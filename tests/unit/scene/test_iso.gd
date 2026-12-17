@@ -32,3 +32,13 @@ func test_the_table_matches_every_sheet_in_the_art_folder() -> void:
 		assert_true(sprite.texture != null, sprite_name)
 		if sprite.texture != null:
 			assert_eq(Vector2i(sprite.texture.get_size()), Vector2i(sprite.frame_size.x * sprite.frames, sprite.frame_size.y), sprite_name)
+
+
+func test_a_plane_is_solid_in_its_middle_and_clear_in_its_corner() -> void:
+	var sprite := IsoSprite.named("plane_sw")
+	assert_false(sprite.opaque_at(Vector2.ZERO, Vector2(0, 0), 0, false))
+	var solid := false
+	for x in range(30, 60):
+		if sprite.opaque_at(Vector2.ZERO, Vector2(x, 40), 0, false):
+			solid = true
+	assert_true(solid)

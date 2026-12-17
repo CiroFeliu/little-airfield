@@ -41,6 +41,7 @@ var _things: Array[Dictionary] = []
 var _infos: Array[Dictionary] = []
 var _hovered := Vector2(-1, -1)
 var _offset := Vector2.ZERO
+var _fitting := false
 var _ground := Node2D.new()
 var _markings := GroundMarkings.new()
 var _notice := ""
@@ -94,7 +95,9 @@ func airfield_size() -> Vector2i:
 
 func _content_rect() -> Rect2:
 	_things = []
+	_fitting = true
 	_collect_all()
+	_fitting = false
 	var bounds := Rect2(_screen(Vector2(layout.runway.end)), Vector2.ZERO)
 	for thing in _things:
 		if thing.get("scenery", false):
@@ -107,8 +110,12 @@ func _content_rect() -> Rect2:
 
 static func pick(hits: Array[Dictionary], point: Vector2) -> String:
 	for index in range(hits.size() - 1, -1, -1):
-		if hits[index]["rect"].has_point(point):
-			return hits[index]["key"]
+		var hit: Dictionary = hits[index]
+		if not hit["rect"].has_point(point):
+			continue
+		if hit.has("opaque") and not hit["opaque"].call(point):
+			continue
+		return hit["key"]
 	return ""
 
 
@@ -174,7 +181,7 @@ func _plane_target(stand: AirfieldView.StandView) -> Vector2:
 
 func _stand_top_left(stand: AirfieldView.StandView) -> Vector2:
 	var top_left := Vector2(layout.planes.get(stand.key, Vector2i.ZERO))
-	if stand.is_main:
+	if stand.is_main and stand.plane != PlaneState.PANELS_OPEN:
 		top_left.y += MAIN_PLANE_OUT
 	return top_left
 
@@ -234,9 +241,13 @@ func _draw_thing(thing: Dictionary) -> void:
 	if thing.has("text"):
 		_lettering.write(self, thing["sprite"], thing["text"], sprite.top_left(at), sprite.frame_size.x, thing["mirrored"])
 	if thing["key"] != "":
-		_hits.append({"rect": sprite.screen_rect(at), "key": thing["key"]})
+		_hits.append({"rect": sprite.screen_rect(at), "key": thing["key"], "opaque": _opaque_check(sprite, sprite.top_left(at), thing["frame"], thing["mirrored"])})
 	if not thing["lines"].is_empty():
 		_infos.append({"rect": sprite.screen_rect(at), "lines": thing["lines"]})
+
+
+static func _opaque_check(sprite: IsoSprite, top_left_at: Vector2, frame: int, mirrored: bool) -> Callable:
+	return func(point: Vector2) -> bool: return sprite.opaque_at(top_left_at, point, frame, mirrored)
 
 
 func _placeholder(sprite_name: String) -> Color:
@@ -390,7 +401,7 @@ func _collect_plane(stand: AirfieldView.StandView) -> void:
 	if stand.plane == PlaneState.TAKING_OFF:
 		_collect_take_off(stand)
 		return
-	var top_left: Vector2 = _plane_positions.get(stand.key, _plane_target(stand))
+	var top_left: Vector2 = _plane_target(stand) if _fitting else _plane_positions.get(stand.key, _plane_target(stand))
 	var ground := top_left + Vector2(AirfieldLayout.PLANE_SIZE) / 2.0
 	var heading: String = _headings.get(stand.key, _resting_heading(stand))
 	var moving := not top_left.is_equal_approx(_plane_target(stand)) or heading != "south"
@@ -436,7 +447,7 @@ func _collect_take_off(stand: AirfieldView.StandView) -> void:
 func _collect_mechanics(stand: AirfieldView.StandView) -> void:
 	if stand.mechanics.is_empty() or stand.plane == PlaneState.TAKING_OFF or stand.plane == PlaneState.DEPARTED:
 		return
-	var plane_top_left: Vector2 = _plane_positions.get(stand.key, _plane_target(stand))
+	var plane_top_left: Vector2 = _plane_target(stand) if _fitting else _plane_positions.get(stand.key, _plane_target(stand))
 	var base := plane_top_left + Vector2(0, AirfieldLayout.PLANE_SIZE.y - 8)
 	if stand.is_main and stand.plane != PlaneState.ON_RUNWAY and stand.plane != PlaneState.HOLDING:
 		base = plane_top_left + Vector2(AirfieldLayout.PLANE_SIZE.x, 0)

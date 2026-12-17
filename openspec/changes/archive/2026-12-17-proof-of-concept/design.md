@@ -199,8 +199,8 @@ Art and feed are merged into `feature/poc` when done; the batches only share the
 - Next, in order: 6.1 (switch `airfield.gd` to `Iso` and `IsoSprite`, draw in depth order, demo capture), 6.3, 6.4, merge 6.2, then group 5, `code-review high`, archive, update from `main`, pull request assigned to the owner.
 - The owner approved the click that runs `taxilane open` on a worktree (task 7.1).
 
-## Handoff (2026-12-17, night)
+## Handoff (2026-12-17, closing)
 
-- `feature/poc` holds the whole PoC, pushed. The last commit fixes the nine findings of `code-review high` (opener timeout and stop, mechanics with their plane as the owner asked, cone for a main checkout, per-plane state pruned, merged worktrees with agents stay, multirepo status output counts as unreadable, headless capture refused, ad-hoc signing of unsigned builds); 146 tests pass.
-- The Mac app builds, signs and notarizes with `scripts/package_mac.sh`; the identity and notary profile come from environment variables.
-- Pending, in order: integrate the art session's tail redraw and app icon (asked to `poc-art-craft-33`, branch `feature/poc-art-craft`), a final demo capture and live run (tasks 5.1–5.3), archive the change, update from `main`, open the pull request assigned to the owner. `optimize-idle-cost` is planned next and archives after this change.
+- Everything is on `feature/poc`: the art session's tail redraw and app icon (8bd5a5d), the fixes for `code-review high`, and three findings from the art session's review: clicks only hit a sprite's opaque pixels, a main checkout with changes parks by its hangar and not on the taxiway, and the fit uses where planes are going, not where they are mid-move. 150 tests pass; demo and live runs checked (group 5).
+- Left for later, from that review: a `status` round that fails can repeat or miss a take-off, because only the previous round is remembered; a plane that takes off jumps from its stand to the runway instead of taxiing.
+- Next: `optimize-idle-cost`, planned on `feature/poc-perf`, archives after this change.

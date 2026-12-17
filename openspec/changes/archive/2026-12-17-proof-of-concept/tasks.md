@@ -58,9 +58,9 @@
 
 ## 5. Checks from AGENTS.md "Checking the work"
 
-- [ ] 5.1 Run `scripts/test.sh` headless and read its output as well as the exit code: no `SCRIPT ERROR` or `ERROR:` lines
-- [ ] 5.2 Look at a capture of demo mode with every state on screen before showing it to the owner
-- [ ] 5.3 Run once with live data, keeping its captures under `local/`, and check projects, worktrees, agent states and the build line against `taxilane status` in a terminal
+- [x] 5.1 Run `scripts/test.sh` headless and read its output as well as the exit code: no `SCRIPT ERROR` or `ERROR:` lines
+- [x] 5.2 Look at a capture of demo mode with every state on screen before showing it to the owner
+- [x] 5.3 Run once with live data, keeping its captures under `local/`, and check projects, worktrees, agent states and the build line against `taxilane status` in a terminal
 
 ## Workflow follow-up
 

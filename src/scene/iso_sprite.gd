@@ -44,6 +44,22 @@ static func named(sprite_name: String) -> IsoSprite:
 	return sprite
 
 
+var _image: Image
+
+
+func opaque_at(top_left_at: Vector2, point: Vector2, frame: int, mirrored: bool) -> bool:
+	if texture == null:
+		return true
+	if _image == null:
+		_image = texture.get_image()
+	var local := (point - top_left_at).floor()
+	if mirrored:
+		local.x = frame_size.x - 1 - local.x
+	if local.x < 0 or local.y < 0 or local.x >= frame_size.x or local.y >= frame_size.y:
+		return false
+	return _image.get_pixel(int(local.x) + (frame % frames) * frame_size.x, int(local.y)).a > 0.5
+
+
 func top_left(ground: Vector2) -> Vector2:
 	return ground + Iso.anchor_offset(frame_size, footprint)
 
