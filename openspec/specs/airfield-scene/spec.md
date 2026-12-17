@@ -140,3 +140,14 @@ A project whose `status` failed after a good reading SHALL stay a hangar drawn f
 #### Scenario: Merged across a failed reading
 - **WHEN** a worktree is unmerged in one reading, its project's next `status` fails, and the one after shows it merged
 - **THEN** its plane takes off once, and not again in later readings
+
+### Requirement: Only what changes is drawn again
+The scene SHALL update only the things whose frame, position or text changed since the previous frame. The ground and its markings SHALL be painted again only when the airfield's plan or the window's size changes.
+
+#### Scenario: A still airfield
+- **WHEN** two frames pass with no change in any plane, mechanic or name
+- **THEN** no building, tree, plane or ground tile is drawn again by the scene's code
+
+#### Scenario: The airfield looks the same
+- **WHEN** a demo capture is taken before and after this change at the same moment of the timeline
+- **THEN** the two captures show the same airfield
