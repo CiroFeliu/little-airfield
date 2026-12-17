@@ -82,6 +82,7 @@ func _on_button(button: InputEventMouseButton) -> bool:
 
 
 func _on_motion(motion: InputEventMouseMotion) -> bool:
+	_airfield.hover_at(motion.position)
 	if _pressed and motion.button_mask & MOUSE_BUTTON_MASK_LEFT == 0:
 		_release()
 	if not _pressed:

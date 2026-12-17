@@ -3,17 +3,17 @@ extends Suite
 const ART := "res://art/iso"
 const SHEETS := {
 	"tiles.png": [Vector2i(32, 16), 15],
-	"plane_sw.png": [Vector2i(88, 72), 2],
-	"plane_sw_open.png": [Vector2i(88, 72), 1],
-	"plane_ne.png": [Vector2i(88, 72), 2],
-	"plane_sw_shadow.png": [Vector2i(88, 72), 1],
-	"plane_ne_shadow.png": [Vector2i(88, 72), 1],
+	"plane_sw.png": [Vector2i(88, 76), 2],
+	"plane_sw_open.png": [Vector2i(88, 76), 1],
+	"plane_ne.png": [Vector2i(88, 76), 2],
+	"plane_sw_shadow.png": [Vector2i(88, 76), 1],
+	"plane_ne_shadow.png": [Vector2i(88, 76), 1],
 	"mechanic_working.png": [Vector2i(48, 48), 4],
 	"mechanic_waiting.png": [Vector2i(48, 48), 2],
 	"mechanic_resting.png": [Vector2i(48, 48), 2],
 	"hangar_open.png": [Vector2i(160, 136), 1],
 	"hangar_closed.png": [Vector2i(160, 136), 1],
-	"shed.png": [Vector2i(64, 64), 1],
+	"shed.png": [Vector2i(80, 64), 1],
 	"tower.png": [Vector2i(96, 150), 1],
 	"tail.png": [Vector2i(40, 32), 1],
 	"cone.png": [Vector2i(16, 20), 1],
@@ -29,8 +29,7 @@ const SHEETS := {
 const COLOUR_LIMIT := 64
 const SHADOW := "2a20406e"
 const PLATES := ["hangar_closed", "hangar_open", "plane_ne", "plane_sw", "plane_sw_open", "shed"]
-const LETTERS := "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-/._ …"
-const INK_CONTRAST := 0.3
+const INK_CONTRAST := 4.5
 const PADDLE_ORANGES := ["e2520fff", "ff7a12ff", "ffa32eff"]
 
 
@@ -81,6 +80,13 @@ func test_the_whole_set_shares_one_limited_palette() -> void:
 	assert_true(found.size() <= COLOUR_LIMIT, "%d colours" % found.size())
 
 
+func test_the_planes_shadow_is_not_cut_by_its_frame() -> void:
+	for file_name in ["plane_sw_shadow.png", "plane_ne_shadow.png"]:
+		var image := _load(file_name)
+		var inner := Rect2i(Vector2i.ZERO, image.get_size()).grow(-1)
+		assert_true(inner.encloses(image.get_used_rect()), file_name)
+
+
 func test_paddle_orange_appears_only_on_the_waiting_mechanic() -> void:
 	for file_name in SHEETS:
 		var colours := _colours(_load(file_name))
@@ -126,7 +132,8 @@ func test_the_font_has_every_letter_of_a_name_and_none_repeats() -> void:
 	var font := _table("font")
 	var image := _load("font.png")
 	var seen := {}
-	for letter in LETTERS + font["fallback"]:
+	for code in range(32, 127):
+		var letter := String.chr(code).to_upper()
 		assert_true(font["glyphs"].has(letter), "'%s' is missing" % letter)
 	for letter in font["glyphs"]:
 		var glyph: Dictionary = font["glyphs"][letter]
@@ -147,7 +154,7 @@ func test_every_plate_is_blank_under_its_text_and_contrasts_with_its_ink() -> vo
 		var plate: Dictionary = plates[plate_name]
 		var file_name := "%s.png" % plate_name
 		var image := _load(file_name)
-		var ink := Color(plate["ink"] as String).get_luminance()
+		var ink := Color(plate["ink"] as String)
 		var frame: Vector2i = SHEETS[file_name][0]
 		var centre := Vector2(plate["centre"][0], plate["centre"][1])
 		var right := Vector2(plate["right"][0], plate["right"][1])
@@ -160,8 +167,13 @@ func test_every_plate_is_blank_under_its_text_and_contrasts_with_its_ink() -> vo
 					var at := Vector2i((centre + right * across + down * (row + 0.5 - height / 2.0)).floor())
 					var inside := Rect2i(Vector2i.ZERO, frame).has_point(at)
 					var under := image.get_pixel(at.x + index * frame.x, at.y) if inside else Color.TRANSPARENT
-					if under.a < 1.0 or absf(under.get_luminance() - ink) < INK_CONTRAST:
+					if under.a < 1.0 or _contrast(under, ink) < INK_CONTRAST:
 						fail("%s frame %d has no clear plate at %s" % [file_name, index, at])
+
+
+func _contrast(one: Color, other: Color) -> float:
+	var lights := [one.srgb_to_linear().get_luminance(), other.srgb_to_linear().get_luminance()]
+	return (lights.max() + 0.05) / (lights.min() + 0.05)
 
 
 func _table(table_name: String) -> Dictionary:

@@ -41,7 +41,7 @@ def hangar(root, is_open):
             for d in (-.21, .21):
                 box((.06, .34, .44), (s * (half + .07), y + d, 1.02), mat('window'), .01, parent=root, seg=1)
     box((door * 2 + .5, .24, .2), (0, front - .08, lintel), trim, .02, parent=root, seg=1)
-    signboard(root, 6.4, .78, (0, front - .34, 3.08), 'board', WHITE, (.094, .08))
+    signboard(root, 7.7, 1.0, (0, front - .34, 3.14), 'board', WHITE, (.1175, .1))
     for s in (-1, 0, 1):
         lamp = empty((s * 2.1, front - .56, 4.02), parent=root)
         lathe([(.02, .12), (.09, .10), (.19, 0)], (0, 0, 0), teal, parent=lamp)
@@ -100,7 +100,7 @@ def shed(root):
     box((.07, .56, .42), (half + .07, 0, .68), mat('glass'), .01, parent=root, seg=1)
     box((.08, .05, .42), (half + .09, 0, .68), trim, .01, parent=root, seg=1)
     props.plant((.72, -half - .28, 0), root, 5, .55)
-    signboard(root, 2.8, .64, (.14, -half - .30, 1.40), 'plank', INK, (.088, .075))
+    signboard(root, 4.1, .74, (0, -half - .30, 1.44), 'plank', INK, (.094, .08))
 
 
 def tower(root):

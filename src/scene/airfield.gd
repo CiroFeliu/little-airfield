@@ -9,7 +9,9 @@ const TILE := AirfieldLayout.TILE
 const TAXI_SPEED := 60.0
 const TAKE_OFF_SECONDS := 5.0
 const TAKE_OFF_CLIMB := 90.0
-const LABEL_SIZE := 8
+const TAG_SCALE := 2
+const TOWER_TOP := Vector2(0, -126)
+const NOWHERE := Vector2.INF
 const TAIL_SLOTS: Array[int] = [60, 43, 27]
 const TOOLBOX_PILE_WIDTH := 2
 const NOTICE_SECONDS := 6.0
@@ -37,7 +39,7 @@ var _take_offs := {}
 var _pending_labels: Array[Dictionary] = []
 var _label_layer := LabelLayer.new()
 var _things: Array[Dictionary] = []
-var _hovered := Vector2(-INF, -INF)
+var _hovered := NOWHERE
 var _offset := Vector2.ZERO
 var _size := Vector2i.ZERO
 var _fitting := false
@@ -61,6 +63,7 @@ var _order_dirty := true
 
 
 func _init() -> void:
+	_label_layer.lettering = _lettering
 	add_child(_ground)
 	add_child(_shadow_layer)
 	add_child(_thing_layer)
@@ -96,6 +99,8 @@ func show_view(next: AirfieldView) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSFORM_CHANGED:
 		_show_frame()
+	elif what == NOTIFICATION_WM_MOUSE_EXIT:
+		_hovered = NOWHERE
 
 
 func _forget_gone(next: AirfieldView) -> void:
@@ -125,6 +130,10 @@ func ground_origin() -> Vector2:
 
 func ground_paints() -> int:
 	return _ground.paints
+
+
+func tags() -> Array[Dictionary]:
+	return _label_layer.tags()
 
 
 func labels() -> Array[Dictionary]:
@@ -171,10 +180,8 @@ static func heading_of(step: Vector2) -> String:
 	return "south" if step.y > 0.0 else "north"
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	var motion := event as InputEventMouseMotion
-	if motion != null:
-		_hovered = motion.position
+func hover_at(point: Vector2) -> void:
+	_hovered = point
 
 
 func open_at(point: Vector2) -> bool:
@@ -363,11 +370,14 @@ func _show_labels() -> void:
 	_pending_labels = _sign.duplicate()
 	_label_hovered()
 	if _notice != "":
-		var window := get_viewport_rect().size if is_inside_tree() else Vector2(_size)
-		var to_airfield := get_global_transform().affine_inverse()
-		var corner := to_airfield * (Vector2(8, 12) * scale.x)
-		_label(_notice, corner, Palette.SAND, window.x / scale.x - 16)
-	_label_layer.show_labels(_pending_labels, global_position, scale.x)
+		_pending_labels.append({"lines": [_notice], "ink": Palette.INK})
+	var window := get_viewport_rect().size if is_inside_tree() else Vector2(_size) * scale
+	var pixel := _tag_pixel() if not _pending_labels.is_empty() else 1
+	_label_layer.show_labels(_pending_labels, global_position, scale.x, window, pixel)
+
+
+static func _tag_pixel() -> int:
+	return maxi(1, roundi(TAG_SCALE * maxf(DisplayServer.screen_get_scale(), 1.0)))
 
 
 func _collect_stands() -> void:
@@ -377,15 +387,14 @@ func _collect_stands() -> void:
 
 
 func _label_hovered() -> void:
+	if _hovered == NOWHERE:
+		return
+	var hovered := to_local(_hovered)
 	for index in range(_info_nodes.size() - 1, -1, -1):
 		var node := _info_nodes[index]
-		var rect := node.screen_rect()
-		if not rect.has_point(to_local(_hovered)):
+		if not node.rests_under(hovered):
 			continue
-		var at := Vector2(rect.position.x, rect.position.y - 2)
-		for line in node.lines:
-			_label(line, at, Palette.WHITE, maxf(rect.size.x, 120.0))
-			at.y += LABEL_SIZE + 3
+		_pending_labels.append({"lines": node.lines, "anchor": node.drawn_rect(), "ink": Palette.INK})
 		return
 
 
@@ -404,6 +413,8 @@ static func _drawn_before(a: Dictionary, b: Dictionary) -> bool:
 	if a["depth"] != b["depth"]:
 		return a["depth"] < b["depth"]
 	return a["order"] < b["order"]
+
+
 func _draw_ground(canvas: CanvasItem) -> void:
 	var tiles: IsoSprite = _sprites["tiles"]
 	var cols := ceili(layout.size.x / float(TILE)) + GROUND_BLEED
@@ -474,7 +485,7 @@ func _collect_buildings() -> void:
 	var tower_ground := Vector2(layout.tower.position) + Vector2(24, 32)
 	_add("tower", tower_ground)
 	if view.tower_sign != "":
-		_label(view.tower_sign, _screen(tower_ground) + Vector2(30, -112), Palette.RED)
+		_pending_labels.append({"lines": [view.tower_sign], "anchor": Rect2(_screen(tower_ground) + TOWER_TOP, Vector2.ZERO), "ink": Palette.RED})
 	for index in view.sheds.size():
 		_collect_shed(view.sheds[index], layout.sheds[index])
 	for index in view.hangars.size():
@@ -601,21 +612,17 @@ func _collect_mechanics(stand: AirfieldView.StandView) -> void:
 	for index in stand.mechanics.size():
 		var ground := base + Vector2(index * 16, 0) + MECHANIC_FOOT
 		var faces_left := plane_screen.x < _screen(ground).x
-		_collect_mechanic(stand.mechanics[index], ground, index, faces_left, stand.key)
+		_collect_mechanic(stand.mechanics[index], ground, index, faces_left, stand)
 
 
-func _collect_mechanic(look: Look, ground: Vector2, offset: int, faces_left: bool, key: String) -> void:
+func _collect_mechanic(look: Look, ground: Vector2, offset: int, faces_left: bool, stand: AirfieldView.StandView) -> void:
+	var key := stand.key
 	var id := "%s:mechanic:%d" % [key, offset]
+	var lines: Array[String] = [stand.label]
 	match look:
 		Look.WORKING:
-			_add("mechanic_working", ground, int(elapsed * 8.0 + offset) % 4, faces_left, key, 0.0, false, [], id)
+			_add("mechanic_working", ground, int(elapsed * 8.0 + offset) % 4, faces_left, key, 0.0, false, lines, id)
 		Look.WAITING:
-			_add("mechanic_waiting", ground, int(elapsed * 4.0 + offset) % 2, false, key, 0.0, false, [], id)
+			_add("mechanic_waiting", ground, int(elapsed * 4.0 + offset) % 2, false, key, 0.0, false, lines, id)
 		Look.RESTING:
-			_add("mechanic_resting", ground, int(elapsed * 0.8 + offset) % 2, faces_left, key, 0.0, false, [], id)
-
-
-func _label(text: String, at: Vector2, color: Color, max_width: float = -1.0) -> void:
-	if text == "":
-		return
-	_pending_labels.append({"text": text, "at": at, "color": color, "size": LABEL_SIZE, "max_width": max_width})
+			_add("mechanic_resting", ground, int(elapsed * 0.8 + offset) % 2, faces_left, key, 0.0, false, lines, id)

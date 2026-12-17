@@ -120,7 +120,7 @@ def plane(parent, open_cowl=True, prop=20, stored=False):
 
     def top(p, n):
         a = abs(p[0])
-        m = 1 if a > 2.52 else 2 if 2.40 < a < 2.46 else 0
+        m = 1 if a > 2.92 else 2 if 2.81 < a < 2.87 else 0
         d = 0
         if n[2] > 0:
             hinge = groove(p[1] - .40) if .75 < a < 2.9 else 0
@@ -132,12 +132,12 @@ def plane(parent, open_cowl=True, prop=20, stored=False):
         return m, d
 
     w = empty((0, -.05, 2.50), parent=parent)
-    loft(wing(3.05, 1.45, .30, 420, 160, .55), [cream, teal, cherry, line], top, w)
-    lettered(w, 2.15, (0, .135, .03), (.115, 0, 0), (0, .143, -.0138), DEEP_INK)
+    loft(wing(3.35, 1.62, .30, 420, 160, .55), [cream, teal, cherry, line], top, w)
+    lettered(w, 2.66, (0, .135, .03), (.115, 0, 0), (0, .16, -.0155), DEEP_INK)
     for s in (-1, 1):
         tube([(s * .70, -.25, .82), (s * 1.75, -.28, 2.46)], .045, cream, parent, False)
         tube([(s * .70, .22, .84), (s * 1.75, .24, 2.46)], .038, cream, parent, False)
-        ball(.06, (s * 3.0, -.2, 2.53), mat('cherry' if s < 0 else 'green'), parent=parent)
+        ball(.06, (s * 3.3, -.2, 2.53), mat('cherry' if s < 0 else 'green'), parent=parent)
 
     for s in (-1, 1):
         tube([(s * .52, -.72, .82), (s * .86, -.78, .42)], [.085, .06], cream, parent, False)

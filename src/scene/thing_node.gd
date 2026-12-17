@@ -53,6 +53,14 @@ func hit() -> Dictionary:
 	return {"rect": screen_rect(), "key": key, "opaque": func(point: Vector2) -> bool: return drawn.opaque_at(top_left, point, drawn_frame, drawn_mirrored)}
 
 
+func drawn_rect() -> Rect2:
+	return sprite.drawn_rect(at, mirrored)
+
+
+func rests_under(point: Vector2) -> bool:
+	return screen_rect().has_point(point) and sprite.opaque_in_any_frame_at(sprite.top_left(at), point, mirrored)
+
+
 func _draw() -> void:
 	sprite.draw(self, at, frame, placeholder, mirrored)
 	if text != "" and lettering != null:

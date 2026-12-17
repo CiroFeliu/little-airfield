@@ -271,3 +271,21 @@ func test_a_new_hangar_while_zoomed_keeps_the_ground_point_at_the_centre() -> vo
 	var moved := _plane_point(airfield, "/a-2") - centre
 	assert_true(moved.distance_to(from_centre) < controls.camera.scale, "%s became %s" % [from_centre, moved])
 	_done(controls)
+
+
+func test_the_tag_follows_the_pointer_while_dragging() -> void:
+	var controls := _controls()
+	var airfield := _airfield(controls)
+	controls._handle(_key(KEY_EQUAL))
+	var from := _plane_point(airfield, "/a-1")
+	controls._handle(_move(from, from))
+	controls._handle(_button(MOUSE_BUTTON_LEFT, true, from))
+	controls._handle(_move(from, from + Vector2(6, 0)))
+	var named := _plane_point(airfield, "/a-2")
+	controls._handle(_move(from + Vector2(6, 0), named))
+	assert_eq(airfield._hovered, named)
+	controls._handle(_button(MOUSE_BUTTON_LEFT, false, named))
+	controls._handle(_move(named, _plane_point(airfield, "/a-2")))
+	airfield._process(0.001)
+	assert_eq(airfield.labels().map(func(label: Dictionary) -> Array: return label["lines"]), [["feature/two"]])
+	airfield.free()
