@@ -1,13 +1,16 @@
 class_name PaintedGround
 extends Node2D
 
+const MARGIN := 64
+
 var paints := 0
 
 var _painter: Callable
 var _viewport := SubViewport.new()
 var _canvas := Node2D.new()
 var _display := Sprite2D.new()
-var _painted_for: Array = []
+var _painted_plan := 0
+var _painted_area := Rect2i()
 
 
 func _init(painter: Callable) -> void:
@@ -21,20 +24,23 @@ func _init(painter: Callable) -> void:
 	_canvas.draw.connect(func() -> void: _painter.call(_canvas))
 	_viewport.add_child(_canvas)
 	add_child(_viewport)
-	_display.top_level = true
 	_display.centered = false
 	_display.z_index = -1
 	_display.texture = _viewport.get_texture()
 	add_child(_display)
 
 
-func refresh(plan: int, placed: Transform2D, window: Vector2i) -> void:
-	var wanted := [plan, placed, window]
-	if wanted == _painted_for or window.x <= 0 or window.y <= 0:
+func refresh(plan: int, seen: Rect2) -> void:
+	if not seen.is_finite() or seen.size.x <= 0.0 or seen.size.y <= 0.0:
 		return
-	_painted_for = wanted
-	_viewport.size = window
-	_canvas.transform = placed
+	var needed := Rect2i(Vector2i(seen.position.floor()), Vector2i.ZERO).expand(Vector2i(seen.end.ceil()))
+	if plan == _painted_plan and paints > 0 and _painted_area.encloses(needed):
+		return
+	_painted_plan = plan
+	_painted_area = needed.grow(MARGIN)
+	_viewport.size = _painted_area.size
+	_canvas.position = -Vector2(_painted_area.position)
+	_display.position = Vector2(_painted_area.position)
 	_canvas.queue_redraw()
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	paints += 1

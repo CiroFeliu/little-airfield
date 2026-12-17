@@ -37,7 +37,7 @@ var _take_offs := {}
 var _pending_labels: Array[Dictionary] = []
 var _label_layer := LabelLayer.new()
 var _things: Array[Dictionary] = []
-var _hovered := Vector2(-1, -1)
+var _hovered := Vector2(-INF, -INF)
 var _offset := Vector2.ZERO
 var _size := Vector2i.ZERO
 var _fitting := false
@@ -119,6 +119,10 @@ func airfield_size() -> Vector2i:
 	return _size
 
 
+func ground_origin() -> Vector2:
+	return _screen(Vector2.ZERO)
+
+
 func ground_paints() -> int:
 	return _ground.paints
 
@@ -170,15 +174,15 @@ static func heading_of(step: Vector2) -> String:
 func _unhandled_input(event: InputEvent) -> void:
 	var motion := event as InputEventMouseMotion
 	if motion != null:
-		_hovered = to_local(motion.position)
-		return
-	var click := event as InputEventMouseButton
-	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
-		return
-	var key := pick(_hits(), to_local(click.position))
-	if key != "":
-		worktree_clicked.emit(key)
-		get_viewport().set_input_as_handled()
+		_hovered = motion.position
+
+
+func open_at(point: Vector2) -> bool:
+	var key := pick(_hits(), to_local(point))
+	if key == "":
+		return false
+	worktree_clicked.emit(key)
+	return true
 
 
 func _hits() -> Array[Dictionary]:
@@ -215,8 +219,13 @@ func _process(delta: float) -> void:
 func _show_frame() -> void:
 	_show_dynamic()
 	if is_inside_tree():
-		_ground.refresh(hash([_plan, _offset]), get_global_transform(), Vector2i(get_viewport_rect().size))
+		_ground.refresh(hash([_plan, _offset]), _seen_area())
 	_show_labels()
+
+
+func _seen_area() -> Rect2:
+	var seen := get_global_transform().affine_inverse() * get_viewport_rect()
+	return seen.merge(Rect2(Vector2.ZERO, Vector2(_size)))
 
 
 func _resting_heading(stand: AirfieldView.StandView) -> String:
@@ -354,7 +363,10 @@ func _show_labels() -> void:
 	_pending_labels = _sign.duplicate()
 	_label_hovered()
 	if _notice != "":
-		_label(_notice, Vector2(8, 12), Palette.SAND, _size.x - 16)
+		var window := get_viewport_rect().size if is_inside_tree() else Vector2(_size)
+		var to_airfield := get_global_transform().affine_inverse()
+		var corner := to_airfield * (Vector2(8, 12) * scale.x)
+		_label(_notice, corner, Palette.SAND, window.x / scale.x - 16)
 	_label_layer.show_labels(_pending_labels, global_position, scale.x)
 
 
@@ -368,7 +380,7 @@ func _label_hovered() -> void:
 	for index in range(_info_nodes.size() - 1, -1, -1):
 		var node := _info_nodes[index]
 		var rect := node.screen_rect()
-		if not rect.has_point(_hovered):
+		if not rect.has_point(to_local(_hovered)):
 			continue
 		var at := Vector2(rect.position.x, rect.position.y - 2)
 		for line in node.lines:

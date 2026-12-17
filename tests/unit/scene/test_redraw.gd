@@ -55,9 +55,20 @@ func test_a_still_airfield_draws_nothing_again() -> void:
 	airfield.free()
 
 
-func test_the_ground_is_painted_again_when_the_airfield_moves_in_the_window() -> void:
+func test_zooming_and_panning_never_paint_the_ground_again() -> void:
 	var airfield := _airfield()
-	airfield.position += Vector2(10, 0)
+	airfield.position -= Vector2(10, 4)
+	airfield.scale = Vector2(4, 4)
+	airfield._process(STEP)
+	airfield.position -= Vector2(30, 0)
+	airfield._process(STEP)
+	assert_eq(airfield.ground_paints(), 1)
+	airfield.free()
+
+
+func test_a_window_that_shows_more_ground_paints_it() -> void:
+	var airfield := _airfield()
+	airfield.position = Vector2(-5000, 0)
 	airfield._process(STEP)
 	assert_eq(airfield.ground_paints(), 2)
 	airfield.free()
@@ -89,11 +100,7 @@ func test_a_click_on_a_plane_opens_its_worktree() -> void:
 	var airfield := _airfield()
 	var clicked: Array[String] = []
 	airfield.worktree_clicked.connect(func(path: String) -> void: clicked.append(path))
-	var click := InputEventMouseButton.new()
-	click.button_index = MOUSE_BUTTON_LEFT
-	click.pressed = true
-	click.position = airfield.to_global(_opaque_point(_plane(airfield, "/a-2")))
-	airfield._unhandled_input(click)
+	assert_true(airfield.open_at(airfield.to_global(_opaque_point(_plane(airfield, "/a-2")))))
 	assert_eq(clicked, ["/a-2"] as Array[String])
 	airfield.free()
 
@@ -126,9 +133,21 @@ func test_a_round_moves_everything_at_once() -> void:
 		var node := child as ThingNode
 		assert_true(node.depth >= last, "%s out of order" % node.sprite_name)
 		last = node.depth
-	var paints := airfield.ground_paints()
-	airfield.position += Vector2(4, 0)
-	airfield.scale = Vector2(2, 2)
-	airfield._notification(Node2D.NOTIFICATION_TRANSFORM_CHANGED)
-	assert_true(airfield.ground_paints() > paints, "the ground waits for the next frame")
+	assert_eq(airfield.ground_paints(), 2, "the ground waits for the next frame")
+	airfield.free()
+
+
+func test_the_notice_stays_in_the_window_when_zoomed_and_panned() -> void:
+	var airfield := _airfield()
+	airfield.scale = Vector2(6, 6)
+	airfield.position = Vector2(-2000, -300)
+	airfield.show_notice("Could not open the worktree: boom")
+	airfield._process(STEP)
+	for label in airfield.labels():
+		if label["text"].begins_with("Could not open"):
+			var at: Vector2 = airfield.position + label["at"] * airfield.scale.x
+			assert_true(at.distance_to(Vector2(48, 72)) < 1.0, str(at))
+			airfield.free()
+			return
+	fail("no notice")
 	airfield.free()
