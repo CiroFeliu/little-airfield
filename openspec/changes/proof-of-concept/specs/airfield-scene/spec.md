@@ -7,14 +7,14 @@ Draws the model of projects, worktrees, agents and builds as one pixel-art airfi
 ## ADDED Requirements
 
 ### Requirement: The airfield shows what is happening
-A worktree SHALL be active when it has agents, a build running or waiting, a missing folder or unreadable status, or a take-off in progress. Only active non-main worktrees SHALL get a stand on the apron, labelled with their branch (or "detached"). Every other worktree that exists SHALL still be shown, parked or stored, as the requirements below say.
+A worktree SHALL be active when it has agents, a build running or waiting, a missing folder or unreadable status, or a take-off in progress. Only active non-main worktrees SHALL get a stand on the apron; their branch (or "detached") SHALL show only while the pointer rests on their plane. Every other worktree that exists SHALL still be shown, parked or stored, as the requirements below say.
 
 #### Scenario: Eighty worktrees, five active
 - **WHEN** a project has 80 worktrees and 5 of them have agents
 - **THEN** 5 stands are drawn on the apron and the other 75 are parked or stored
 
 ### Requirement: Hangars for busy projects
-A project SHALL get a full hangar, labelled with its name, when any of its worktrees is active or its `status` failed. Hangars SHALL follow the order `project list` gives. The main checkout's plane SHALL stand in its hangar's doorway when it is active.
+A project SHALL get a full hangar, whose name shows only while the pointer rests on it, when any of its worktrees is active or its `status` failed. Hangars SHALL follow the order `project list` gives. The main checkout's plane SHALL stand in its hangar's doorway when it is active.
 
 #### Scenario: Two busy projects
 - **WHEN** project A has its main checkout and two other worktrees with agents, and project B has only its main checkout with an agent

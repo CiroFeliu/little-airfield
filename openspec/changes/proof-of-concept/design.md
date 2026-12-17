@@ -64,6 +64,11 @@ Plain `RefCounted` classes in `src/model/`, created by the scaffold before the b
 - Layout, top to bottom: a back row of sheds (wrapping at the airfield's width), the tower and hangars in a row, in front of each hangar its rows of stands and then one parking row where parked planes stand 24 px apart, a taxiway with the holding line starting at its west end, and the runway at the bottom where take-offs run east from the west end. Planes at stands and in parking face south; on the taxiway and runway a plane faces where it moves, and in the holding line it faces the head of the line.
 - Integer scale from 1 to 3 times the screen's scale factor, the largest that fits the projected airfield, with nearest filtering and `stretch` off, so pixels stay sharp.
 
+### Names on hover, ground to the edges
+
+- The owner found the always-on labels killed the scene's charm, so names (branch, project, shed, a closed hangar's reason) show only while the pointer rests on the thing. The tower sign and a failed click's notice stay visible, since they ask for attention.
+- The owner found the airfield used the window badly. The scene fits its scale to the bounds of what it draws, not of the projected plan, and paints grass, taxiway and runway, with scattered trees, past the plan to the window's edges, so no dark bands are left.
+
 ### Click to open a worktree
 
 - The owner widened the PoC to include it. The scene records, while drawing, the screen rectangle of every plane and mechanic with its worktree's path; a left click picks the topmost one under the pointer. Rectangles taken from the drawing work the same in the flat and the isometric view.

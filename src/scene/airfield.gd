@@ -16,6 +16,8 @@ const NOTICE_SECONDS := 6.0
 const MECHANIC_FOOT := Vector2(8, 28)
 const MAIN_PLANE_OUT := 22
 const SCENERY_CHANCE := 9
+const GROUND_BLEED := 48
+const SCENERY_BLEED := 14
 const Tiles := {
 	"grass": 0, "grass_variant": 1, "apron": 2, "stand": 3, "taxiway": 4, "taxiway_line": 5,
 	"runway": 6, "runway_centreline": 7, "grass_flowers": 8, "grass_tall": 9, "apron_cracked": 10, "apron_worn": 11,
@@ -33,11 +35,18 @@ var _pending_labels: Array[Dictionary] = []
 var _label_layer := LabelLayer.new()
 var _hits: Array[Dictionary] = []
 var _things: Array[Dictionary] = []
+var _infos: Array[Dictionary] = []
+var _hovered := Vector2(-1, -1)
+var _offset := Vector2.ZERO
+var _ground := Node2D.new()
 var _notice := ""
 var _notice_left := 0.0
 
 
 func _ready() -> void:
+	_ground.z_index = -1
+	_ground.draw.connect(_draw_ground)
+	add_child(_ground)
 	add_child(_label_layer)
 	for sprite_name in IsoSprite.TABLE:
 		_sprites[sprite_name] = IsoSprite.named(sprite_name)
@@ -46,6 +55,9 @@ func _ready() -> void:
 func show_view(next: AirfieldView) -> void:
 	view = next
 	layout = AirfieldLayout.build(view)
+	_offset = Vector2.ZERO
+	_offset = _content_rect().position
+	_ground.queue_redraw()
 	for stand in view.all_stands():
 		if stand.plane == PlaneState.TAKING_OFF and not _take_offs.has(stand.key):
 			_take_offs[stand.key] = 0.0
@@ -59,7 +71,20 @@ func show_notice(text: String) -> void:
 
 
 func airfield_size() -> Vector2i:
-	return Iso.size(layout.size)
+	return Vector2i(_content_rect().size.ceil())
+
+
+func _content_rect() -> Rect2:
+	_things = []
+	_collect_all()
+	var bounds := Rect2(_screen(Vector2(0, layout.runway.end.y)), Vector2.ZERO)
+	for thing in _things:
+		if thing.get("scenery", false):
+			continue
+		var sprite: IsoSprite = _sprites.get(thing["sprite"], IsoSprite.named(thing["sprite"]))
+		var rect := sprite.screen_rect(_screen(thing["ground"]))
+		bounds = bounds.merge(rect)
+	return bounds.grow(TILE)
 
 
 static func pick(hits: Array[Dictionary], point: Vector2) -> String:
@@ -76,6 +101,10 @@ static func heading_of(step: Vector2) -> String:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	var motion := event as InputEventMouseMotion
+	if motion != null:
+		_hovered = to_local(motion.position)
+		return
 	var click := event as InputEventMouseButton
 	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
 		return
@@ -133,19 +162,15 @@ func _stand_top_left(stand: AirfieldView.StandView) -> Vector2:
 
 
 func _screen(ground: Vector2) -> Vector2:
-	return (Iso.origin(layout.size) + Iso.project(ground)).round()
+	return (Iso.origin(layout.size) + Iso.project(ground) - _offset).round()
 
 
 func _draw() -> void:
 	_pending_labels = []
 	_hits = []
+	_infos = []
 	_things = []
-	_draw_ground()
-	_collect_buildings()
-	_collect_scenery()
-	for stand in view.all_stands():
-		_collect_plane(stand)
-		_collect_mechanics(stand)
+	_collect_all()
 	_things.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["depth"] < b["depth"])
 	for thing in _things:
 		if thing["shadow"]:
@@ -153,13 +178,35 @@ func _draw() -> void:
 	for thing in _things:
 		if not thing["shadow"]:
 			_draw_thing(thing)
+	_label_hovered()
 	if _notice != "":
 		_label(_notice, Vector2(8, 12), Palette.SAND, airfield_size().x - 16)
 	_label_layer.show_labels(_pending_labels, global_position, scale.x)
 
 
-func _add(sprite_name: String, ground: Vector2, frame: int = 0, mirrored: bool = false, key: String = "", lift: float = 0.0, shadow: bool = false) -> void:
-	_things.append({"sprite": sprite_name, "ground": ground, "frame": frame, "mirrored": mirrored, "key": key, "lift": lift, "shadow": shadow, "depth": Iso.depth(ground)})
+func _collect_all() -> void:
+	_collect_buildings()
+	_collect_scenery()
+	for stand in view.all_stands():
+		_collect_plane(stand)
+		_collect_mechanics(stand)
+
+
+func _label_hovered() -> void:
+	for index in range(_infos.size() - 1, -1, -1):
+		var info: Dictionary = _infos[index]
+		var rect: Rect2 = info["rect"]
+		if not rect.has_point(_hovered):
+			continue
+		var at := Vector2(rect.position.x, rect.position.y - 2)
+		for line in info["lines"]:
+			_label(line, at, Palette.WHITE, maxf(rect.size.x, 120.0))
+			at.y += LABEL_SIZE + 3
+		return
+
+
+func _add(sprite_name: String, ground: Vector2, frame: int = 0, mirrored: bool = false, key: String = "", lift: float = 0.0, shadow: bool = false, lines: Array[String] = []) -> void:
+	_things.append({"sprite": sprite_name, "ground": ground, "frame": frame, "mirrored": mirrored, "key": key, "lift": lift, "shadow": shadow, "lines": lines, "depth": Iso.depth(ground)})
 
 
 func _draw_thing(thing: Dictionary) -> void:
@@ -168,6 +215,8 @@ func _draw_thing(thing: Dictionary) -> void:
 	sprite.draw(self, at, thing["frame"], _placeholder(thing["sprite"]), thing["mirrored"])
 	if thing["key"] != "":
 		_hits.append({"rect": sprite.screen_rect(at), "key": thing["key"]})
+	if not thing["lines"].is_empty():
+		_infos.append({"rect": sprite.screen_rect(at), "lines": thing["lines"]})
 
 
 func _placeholder(sprite_name: String) -> Color:
@@ -184,18 +233,18 @@ func _placeholder(sprite_name: String) -> Color:
 
 func _draw_ground() -> void:
 	var tiles: IsoSprite = _sprites["tiles"]
-	var cols := ceili(layout.size.x / float(TILE))
-	var rows := ceili(layout.size.y / float(TILE))
+	var cols := ceili(layout.size.x / float(TILE)) + GROUND_BLEED
+	var rows := ceili(layout.size.y / float(TILE)) + GROUND_BLEED
 	var stand_cells := {}
 	for origin in layout.stands.values():
 		stand_cells[Vector2i(origin.x / TILE + 1, origin.y / TILE)] = true
 		stand_cells[Vector2i(origin.x / TILE + 2, origin.y / TILE)] = true
-	for row in rows:
-		for col in cols:
+	for row in range(-GROUND_BLEED, rows):
+		for col in range(-GROUND_BLEED, cols):
 			var cell := Vector2i(col, row)
 			var centre := Vector2(cell * TILE) + Vector2(TILE, TILE) / 2.0
 			var kind := _tile_kind(cell, stand_cells.has(cell))
-			tiles.draw(self, _screen(centre), Tiles[kind], _tile_colour(kind))
+			tiles.draw(_ground, _screen(centre), Tiles[kind], _tile_colour(kind))
 
 
 func _tile_kind(cell: Vector2i, stand: bool) -> String:
@@ -205,7 +254,8 @@ func _tile_kind(cell: Vector2i, stand: bool) -> String:
 		return "runway_centreline" if y == layout.runway.position.y + TILE else "runway"
 	if y >= layout.taxiway.position.y and y < layout.taxiway.end.y:
 		return "taxiway_line" if y == layout.taxiway.position.y else "taxiway"
-	if y >= layout.apron_top and y < layout.taxiway.position.y:
+	var inside := cell.x >= 0 and cell.x * TILE < layout.size.x
+	if inside and y >= layout.apron_top and y < layout.taxiway.position.y:
 		if stand:
 			return "stand"
 		if noise < 6:
@@ -247,10 +297,11 @@ func _collect_buildings() -> void:
 
 func _collect_hangar(hangar: AirfieldView.HangarView, rect: Rect2i) -> void:
 	var centre := _centre(rect)
-	_add("hangar_closed" if hangar.closed else "hangar_open", centre)
-	_label(hangar.name, _screen(Vector2(rect.position.x, rect.end.y)) + Vector2(-20, 14), Palette.WHITE, 104)
+	var lines: Array[String] = [hangar.name]
+	if hangar.closed and hangar.reason != "":
+		lines.append(hangar.reason)
+	_add("hangar_closed" if hangar.closed else "hangar_open", centre, 0, false, "", 0.0, false, lines)
 	if hangar.closed:
-		_label(hangar.reason, _screen(Vector2(rect.position.x, rect.end.y)) + Vector2(-20, 26), Palette.SAND, 160)
 		return
 	for index in mini(hangar.stored, TAIL_SLOTS.size()):
 		_add("tail", Vector2(rect.position.x + TAIL_SLOTS[index], rect.end.y - 10))
@@ -258,8 +309,8 @@ func _collect_hangar(hangar: AirfieldView.HangarView, rect: Rect2i) -> void:
 
 func _collect_shed(shed: AirfieldView.ShedView, rect: Rect2i) -> void:
 	var centre := _centre(rect)
-	_add("shed", centre)
-	_label(shed.name, _screen(centre) + Vector2(-26, 26), Palette.WHITE, AirfieldLayout.SHED_PITCH.x - 2)
+	var lines: Array[String] = [shed.name]
+	_add("shed", centre, 0, false, "", 0.0, false, lines)
 	for index in shed.parked:
 		var pile := Vector2(index % TOOLBOX_PILE_WIDTH * 8, index / TOOLBOX_PILE_WIDTH * 8)
 		_add("toolbox", Vector2(rect.end.x + 6, rect.position.y + 6) + pile)
@@ -273,20 +324,19 @@ func _collect_scenery() -> void:
 	for rect in layout.sheds:
 		blocked.append(Rect2(rect).grow_individual(TILE, TILE, TILE * 2, TILE * 2))
 	var cols := layout.size.x / TILE
-	var rows := layout.apron_top / TILE
-	for row in rows:
-		for col in cols:
+	var rows := layout.size.y / TILE
+	for row in range(-SCENERY_BLEED, rows + SCENERY_BLEED):
+		for col in range(-SCENERY_BLEED, cols + SCENERY_BLEED):
 			var cell := Vector2i(col, row)
 			var ground := Vector2(cell * TILE) + Vector2(TILE, TILE) / 2.0
 			if _noise(cell * 7 + Vector2i(3, 1)) % 100 >= SCENERY_CHANCE:
 				continue
+			if not _tile_kind(cell, false).begins_with("grass") or row * TILE + TILE > layout.taxiway.position.y - TILE and row * TILE < layout.runway.end.y + TILE:
+				continue
 			if blocked.any(func(rect: Rect2) -> bool: return rect.has_point(ground)):
 				continue
 			_add("tree" if _noise(cell) % 3 == 0 else "bush", ground)
-	var below := float(layout.runway.end.y) + 8.0
-	for x in range(TILE * 2, layout.size.x - TILE, TILE * 5):
-		if _noise(Vector2i(x, 99)) % 3 == 0:
-			_add("bush", Vector2(x, below))
+			_things[-1]["scenery"] = true
 	_add("windsock", Vector2(layout.size.x - TILE, layout.taxiway.position.y - 6), int(elapsed * 3.0) % 4)
 	if not layout.hangars.is_empty():
 		var first := layout.hangars[0]
@@ -320,10 +370,10 @@ func _collect_plane(stand: AirfieldView.StandView) -> void:
 				sprite = "plane_sw_open"
 	var shadow := "plane_ne_shadow" if sprite == "plane_ne" else "plane_sw_shadow"
 	_add(shadow, ground, 0, mirrored, "", 0.0, true)
-	_add(sprite, ground, spinning, mirrored, stand.key)
+	var lines: Array[String] = [stand.label]
+	_add(sprite, ground, spinning, mirrored, stand.key, 0.0, false, lines)
 	if layout.stands.has(stand.key):
 		var origin: Vector2i = layout.stands[stand.key]
-		_label(stand.label, _screen(ground) + Vector2(-30, 30), Palette.WHITE, AirfieldLayout.STAND_SIZE.x - 4)
 		if stand.warning:
 			_add("cone", Vector2(origin) + Vector2(6, 26))
 
@@ -341,11 +391,11 @@ func _collect_take_off(stand: AirfieldView.StandView) -> void:
 
 
 func _collect_mechanics(stand: AirfieldView.StandView) -> void:
-	if stand.mechanics.is_empty():
+	if stand.mechanics.is_empty() or stand.plane == PlaneState.TAKING_OFF or stand.plane == PlaneState.DEPARTED:
 		return
-	var plane_top_left := _stand_top_left(stand)
+	var plane_top_left: Vector2 = _plane_positions.get(stand.key, _plane_target(stand))
 	var base := plane_top_left + Vector2(0, AirfieldLayout.PLANE_SIZE.y - 8)
-	if stand.is_main:
+	if stand.is_main and stand.plane != PlaneState.ON_RUNWAY and stand.plane != PlaneState.HOLDING:
 		base = plane_top_left + Vector2(AirfieldLayout.PLANE_SIZE.x, 0)
 	var plane_screen := _screen(plane_top_left + Vector2(AirfieldLayout.PLANE_SIZE) / 2.0)
 	for index in stand.mechanics.size():
