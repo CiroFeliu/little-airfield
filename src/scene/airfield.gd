@@ -1,56 +1,46 @@
 class_name Airfield
 extends Node2D
 
+signal worktree_clicked(path: String)
+
 const PlaneState := AirfieldView.PlaneState
 const Look := AirfieldView.Look
 const TILE := AirfieldLayout.TILE
 const TAXI_SPEED := 60.0
 const TAKE_OFF_SECONDS := 5.0
-const MECHANIC_SIZE := Vector2i(16, 32)
+const TAKE_OFF_CLIMB := 90.0
 const LABEL_SIZE := 8
-const TAIL_SLOTS: Array[int] = [6, 74, 40]
-const TAIL_RISE := 22
+const TAIL_SLOTS: Array[int] = [16, 80, 48]
 const TOOLBOX_PILE_WIDTH := 2
 const NOTICE_SECONDS := 6.0
-
-signal worktree_clicked(path: String)
+const MECHANIC_FOOT := Vector2(8, 28)
+const MAIN_PLANE_OUT := 22
+const SCENERY_CHANCE := 9
+const Tiles := {
+	"grass": 0, "grass_variant": 1, "apron": 2, "stand": 3, "taxiway": 4, "taxiway_line": 5,
+	"runway": 6, "runway_centreline": 7, "grass_flowers": 8, "grass_tall": 9, "apron_cracked": 10, "apron_worn": 11,
+}
 
 var view := AirfieldView.new()
 var layout := AirfieldLayout.build(view)
 var elapsed := 0.0
 
-var _sheets := {}
+var _sprites := {}
 var _plane_positions := {}
-var _facing_west := {}
+var _headings := {}
 var _take_offs := {}
-var _font: Font
 var _pending_labels: Array[Dictionary] = []
 var _label_layer := LabelLayer.new()
 var _hits: Array[Dictionary] = []
+var _things: Array[Dictionary] = []
 var _notice := ""
 var _notice_left := 0.0
 
 
 func _ready() -> void:
-	_font = ThemeDB.fallback_font
 	add_child(_label_layer)
-	_sheets = {
-		"working": SpriteSheet.load_strip("mechanic_working", MECHANIC_SIZE, 4),
-		"waiting": SpriteSheet.load_strip("mechanic_waiting", MECHANIC_SIZE, 2),
-		"resting": SpriteSheet.load_strip("mechanic_resting", MECHANIC_SIZE, 2),
-		"plane_south": SpriteSheet.load_strip("plane_south", AirfieldLayout.PLANE_SIZE, 2),
-		"plane_open": SpriteSheet.load_strip("plane_south_open", AirfieldLayout.PLANE_SIZE, 1),
-		"plane_east": SpriteSheet.load_strip("plane_east", AirfieldLayout.PLANE_SIZE, 2),
-		"plane_shadow": SpriteSheet.load_strip("plane_shadow_east", AirfieldLayout.PLANE_SIZE, 1),
-		"hangar_open": SpriteSheet.load_strip("hangar_open", AirfieldLayout.HANGAR_SIZE, 1),
-		"hangar_closed": SpriteSheet.load_strip("hangar_closed", AirfieldLayout.HANGAR_SIZE, 1),
-		"tower": SpriteSheet.load_strip("tower", AirfieldLayout.TOWER_SIZE, 1),
-		"cone": SpriteSheet.load_strip("cone", Vector2i(16, 16), 1),
-		"shed": SpriteSheet.load_strip("shed", AirfieldLayout.SHED_SIZE, 1),
-		"tail": SpriteSheet.load_strip("tail", Vector2i(16, 16), 1),
-		"toolbox": SpriteSheet.load_strip("toolbox", Vector2i(16, 16), 1),
-		"tiles": SpriteSheet.load_strip("tiles", Vector2i(TILE, TILE), 8),
-	}
+	for sprite_name in IsoSprite.TABLE:
+		_sprites[sprite_name] = IsoSprite.named(sprite_name)
 
 
 func show_view(next: AirfieldView) -> void:
@@ -68,11 +58,21 @@ func show_notice(text: String) -> void:
 	queue_redraw()
 
 
+func airfield_size() -> Vector2i:
+	return Iso.size(layout.size)
+
+
 static func pick(hits: Array[Dictionary], point: Vector2) -> String:
 	for index in range(hits.size() - 1, -1, -1):
 		if hits[index]["rect"].has_point(point):
 			return hits[index]["key"]
 	return ""
+
+
+static func heading_of(step: Vector2) -> String:
+	if absf(step.x) >= absf(step.y):
+		return "east" if step.x > 0.0 else "west"
+	return "south" if step.y > 0.0 else "north"
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -83,10 +83,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	if key != "":
 		worktree_clicked.emit(key)
 		get_viewport().set_input_as_handled()
-
-
-func airfield_size() -> Vector2i:
-	return layout.size
 
 
 func _process(delta: float) -> void:
@@ -101,15 +97,23 @@ func _process(delta: float) -> void:
 		var target := _plane_target(stand)
 		if not _plane_positions.has(stand.key):
 			_plane_positions[stand.key] = target
+		var current: Vector2 = _plane_positions[stand.key]
+		var next := current.move_toward(target, TAXI_SPEED * delta)
+		if not next.is_equal_approx(current):
+			_headings[stand.key] = heading_of(next - current)
 		else:
-			var current: Vector2 = _plane_positions[stand.key]
-			var next := current.move_toward(target, TAXI_SPEED * delta)
-			if not is_equal_approx(next.x, current.x):
-				_facing_west[stand.key] = next.x < current.x
-			_plane_positions[stand.key] = next
-		if _plane_positions[stand.key].is_equal_approx(target):
-			_facing_west[stand.key] = stand.plane == PlaneState.HOLDING
+			_headings[stand.key] = _resting_heading(stand)
+		_plane_positions[stand.key] = next
 	queue_redraw()
+
+
+func _resting_heading(stand: AirfieldView.StandView) -> String:
+	match stand.plane:
+		PlaneState.HOLDING:
+			return "west"
+		PlaneState.ON_RUNWAY:
+			return "east"
+	return "south"
 
 
 func _plane_target(stand: AirfieldView.StandView) -> Vector2:
@@ -118,150 +122,246 @@ func _plane_target(stand: AirfieldView.StandView) -> Vector2:
 			return Vector2(layout.runway_slots[view.runway.find(stand)])
 		PlaneState.HOLDING:
 			return Vector2(layout.holding[stand.holding_position])
-	return Vector2(_stand_origin(stand))
+	return _stand_top_left(stand)
 
 
-func _stand_origin(stand: AirfieldView.StandView) -> Vector2i:
-	return layout.planes.get(stand.key, Vector2i.ZERO)
+func _stand_top_left(stand: AirfieldView.StandView) -> Vector2:
+	var top_left := Vector2(layout.planes.get(stand.key, Vector2i.ZERO))
+	if stand.is_main:
+		top_left.y += MAIN_PLANE_OUT
+	return top_left
+
+
+func _screen(ground: Vector2) -> Vector2:
+	return (Iso.origin(layout.size) + Iso.project(ground)).round()
 
 
 func _draw() -> void:
 	_pending_labels = []
 	_hits = []
+	_things = []
 	_draw_ground()
-	_draw_tower()
-	for index in view.sheds.size():
-		_draw_shed(view.sheds[index], layout.sheds[index])
-	for index in view.hangars.size():
-		_draw_hangar(view.hangars[index], layout.hangars[index])
+	_collect_buildings()
+	_collect_scenery()
 	for stand in view.all_stands():
-		_draw_stand(stand)
-	for stand in view.all_stands():
-		_draw_plane(stand)
-	for stand in view.all_stands():
-		_draw_mechanics(stand)
+		_collect_plane(stand)
+		_collect_mechanics(stand)
+	_things.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["depth"] < b["depth"])
+	for thing in _things:
+		if thing["shadow"]:
+			_draw_thing(thing)
+	for thing in _things:
+		if not thing["shadow"]:
+			_draw_thing(thing)
 	if _notice != "":
-		_label(_notice, Vector2(AirfieldLayout.MARGIN, 10), Palette.SAND, layout.size.x - AirfieldLayout.MARGIN * 2)
+		_label(_notice, Vector2(8, 12), Palette.SAND, airfield_size().x - 16)
 	_label_layer.show_labels(_pending_labels, global_position, scale.x)
 
 
-func _tile(index: int, at: Vector2i, placeholder: Color) -> void:
-	_sheets["tiles"].draw(self, Vector2(at), index, placeholder)
+func _add(sprite_name: String, ground: Vector2, frame: int = 0, mirrored: bool = false, key: String = "", lift: float = 0.0, shadow: bool = false) -> void:
+	_things.append({"sprite": sprite_name, "ground": ground, "frame": frame, "mirrored": mirrored, "key": key, "lift": lift, "shadow": shadow, "depth": Iso.depth(ground)})
+
+
+func _draw_thing(thing: Dictionary) -> void:
+	var sprite: IsoSprite = _sprites[thing["sprite"]]
+	var at := _screen(thing["ground"]) - Vector2(0, thing["lift"])
+	sprite.draw(self, at, thing["frame"], _placeholder(thing["sprite"]), thing["mirrored"])
+	if thing["key"] != "":
+		_hits.append({"rect": sprite.screen_rect(at), "key": thing["key"]})
+
+
+func _placeholder(sprite_name: String) -> Color:
+	if sprite_name.begins_with("mechanic_waiting"):
+		return Palette.ORANGE
+	if sprite_name.begins_with("mechanic"):
+		return Palette.BLUE
+	if sprite_name.ends_with("shadow"):
+		return Color(Palette.INK, 0.4)
+	if sprite_name.begins_with("plane"):
+		return Palette.WHITE
+	return Palette.STEEL
 
 
 func _draw_ground() -> void:
+	var tiles: IsoSprite = _sprites["tiles"]
 	var cols := ceili(layout.size.x / float(TILE))
 	var rows := ceili(layout.size.y / float(TILE))
+	var stand_cells := {}
+	for origin in layout.stands.values():
+		stand_cells[Vector2i(origin.x / TILE + 1, origin.y / TILE)] = true
+		stand_cells[Vector2i(origin.x / TILE + 2, origin.y / TILE)] = true
 	for row in rows:
 		for col in cols:
-			var at := Vector2i(col, row) * TILE
-			_tile(1 if (col * 7 + row * 3) % 11 == 0 else 0, at, Palette.GREEN)
-	for row in range(layout.apron_top / TILE, layout.taxiway.position.y / TILE):
-		for col in cols:
-			_tile(2, Vector2i(col, row) * TILE, Palette.SLATE)
-	for col in cols:
-		_tile(4, Vector2i(col * TILE, layout.taxiway.position.y), Palette.DARK)
-		_tile(4, Vector2i(col * TILE, layout.taxiway.position.y + TILE), Palette.DARK)
-		_tile(7, Vector2i(col * TILE, layout.runway.position.y), Palette.DARK)
-		_tile(6, Vector2i(col * TILE, layout.runway.position.y + TILE), Palette.DARK)
-		_tile(7, Vector2i(col * TILE, layout.runway.position.y + TILE * 2), Palette.DARK)
+			var cell := Vector2i(col, row)
+			var centre := Vector2(cell * TILE) + Vector2(TILE, TILE) / 2.0
+			var kind := _tile_kind(cell, stand_cells.has(cell))
+			tiles.draw(self, _screen(centre), Tiles[kind], _tile_colour(kind))
 
 
-func _draw_tower() -> void:
-	_sheets["tower"].draw(self, Vector2(layout.tower.position), 0, Palette.STEEL)
+func _tile_kind(cell: Vector2i, stand: bool) -> String:
+	var y := cell.y * TILE
+	var noise := _noise(cell) % 100
+	if y >= layout.runway.position.y and y < layout.runway.end.y:
+		return "runway_centreline" if y == layout.runway.position.y + TILE else "runway"
+	if y >= layout.taxiway.position.y and y < layout.taxiway.end.y:
+		return "taxiway_line" if y == layout.taxiway.position.y else "taxiway"
+	if y >= layout.apron_top and y < layout.taxiway.position.y:
+		if stand:
+			return "stand"
+		if noise < 6:
+			return "apron_cracked"
+		return "apron_worn" if noise < 16 else "apron"
+	if noise < 7:
+		return "grass_flowers"
+	if noise < 18:
+		return "grass_tall"
+	return "grass_variant" if noise < 40 else "grass"
+
+
+func _tile_colour(kind: String) -> Color:
+	if kind.begins_with("grass"):
+		return Palette.GREEN
+	if kind.begins_with("apron") or kind == "stand":
+		return Palette.STEEL
+	return Palette.DARK
+
+
+static func _noise(cell: Vector2i) -> int:
+	return absi((cell.x * 73856093) ^ (cell.y * 19349663))
+
+
+func _centre(rect: Rect2i) -> Vector2:
+	return Vector2(rect.position) + Vector2(rect.size) / 2.0
+
+
+func _collect_buildings() -> void:
+	var tower_ground := Vector2(layout.tower.position) + Vector2(16, 48)
+	_add("tower", tower_ground)
 	if view.tower_sign != "":
-		_label(view.tower_sign, Vector2(layout.tower.end.x + 4, layout.tower.position.y + 12), Palette.RED)
+		_label(view.tower_sign, _screen(tower_ground) + Vector2(18, -70), Palette.RED)
+	for index in view.sheds.size():
+		_collect_shed(view.sheds[index], layout.sheds[index])
+	for index in view.hangars.size():
+		_collect_hangar(view.hangars[index], layout.hangars[index])
 
 
-func _draw_hangar(hangar: AirfieldView.HangarView, rect: Rect2i) -> void:
-	var sheet: SpriteSheet = _sheets["hangar_closed" if hangar.closed else "hangar_open"]
-	sheet.draw(self, Vector2(rect.position), 0, Palette.RED if hangar.closed else Palette.STEEL)
-	_label(hangar.name, Vector2(rect.position.x + 3, rect.position.y + 10), Palette.WHITE, AirfieldLayout.HANGAR_SIZE.x - 6)
-	if not hangar.closed:
-		for index in mini(hangar.stored, TAIL_SLOTS.size()):
-			var at := rect.position + Vector2i(TAIL_SLOTS[index], rect.size.y - TAIL_RISE)
-			_sheets["tail"].draw(self, Vector2(at), 0, Palette.WHITE)
+func _collect_hangar(hangar: AirfieldView.HangarView, rect: Rect2i) -> void:
+	var centre := _centre(rect)
+	_add("hangar_closed" if hangar.closed else "hangar_open", centre)
+	_label(hangar.name, _screen(Vector2(rect.position.x, rect.end.y)) + Vector2(-20, 14), Palette.WHITE, 104)
 	if hangar.closed:
-		_label(hangar.reason, Vector2(rect.position.x, rect.end.y + 10), Palette.SAND)
-
-
-func _draw_shed(shed: AirfieldView.ShedView, rect: Rect2i) -> void:
-	_sheets["shed"].draw(self, Vector2(rect.position), 0, Palette.SLATE)
-	_label(shed.name, Vector2(rect.position.x, rect.end.y + 7), Palette.WHITE, AirfieldLayout.SHED_PITCH.x - 2)
-	for index in shed.parked:
-		var pile := Vector2i(index % TOOLBOX_PILE_WIDTH * 4, -(index / TOOLBOX_PILE_WIDTH) * 3)
-		var at := Vector2i(rect.end.x + 2, rect.end.y - 16) + pile
-		_sheets["toolbox"].draw(self, Vector2(at), 0, Palette.SAND)
-
-
-func _draw_stand(stand: AirfieldView.StandView) -> void:
-	if not layout.stands.has(stand.key):
+		_label(hangar.reason, _screen(Vector2(rect.position.x, rect.end.y)) + Vector2(-20, 26), Palette.SAND, 160)
 		return
-	var origin: Vector2i = layout.stands[stand.key]
-	_tile(3, origin + Vector2i(TILE, 0), Palette.SAND)
-	_tile(3, origin + Vector2i(TILE * 2, 0), Palette.SAND)
-	_label(stand.label, Vector2(origin.x + 2, origin.y + AirfieldLayout.STAND_SIZE.y - 4), Palette.WHITE, AirfieldLayout.STAND_SIZE.x - 4)
-	if stand.warning:
-		_sheets["cone"].draw(self, Vector2(origin + Vector2i(0, 16)), 0, Palette.ORANGE)
+	for index in mini(hangar.stored, TAIL_SLOTS.size()):
+		_add("tail", Vector2(rect.position.x + TAIL_SLOTS[index], rect.end.y - 10))
 
 
-func _draw_plane(stand: AirfieldView.StandView) -> void:
+func _collect_shed(shed: AirfieldView.ShedView, rect: Rect2i) -> void:
+	var centre := _centre(rect)
+	_add("shed", centre)
+	_label(shed.name, _screen(centre) + Vector2(-26, 26), Palette.WHITE, AirfieldLayout.SHED_PITCH.x - 2)
+	for index in shed.parked:
+		var pile := Vector2(index % TOOLBOX_PILE_WIDTH * 8, index / TOOLBOX_PILE_WIDTH * 8)
+		_add("toolbox", Vector2(rect.end.x + 6, rect.position.y + 6) + pile)
+
+
+func _collect_scenery() -> void:
+	var blocked: Array[Rect2] = []
+	blocked.append(Rect2(layout.tower).grow(TILE))
+	for rect in layout.hangars:
+		blocked.append(Rect2(rect).grow(TILE))
+	for rect in layout.sheds:
+		blocked.append(Rect2(rect).grow_individual(TILE, TILE, TILE * 2, TILE * 2))
+	var cols := layout.size.x / TILE
+	var rows := layout.apron_top / TILE
+	for row in rows:
+		for col in cols:
+			var cell := Vector2i(col, row)
+			var ground := Vector2(cell * TILE) + Vector2(TILE, TILE) / 2.0
+			if _noise(cell * 7 + Vector2i(3, 1)) % 100 >= SCENERY_CHANCE:
+				continue
+			if blocked.any(func(rect: Rect2) -> bool: return rect.has_point(ground)):
+				continue
+			_add("tree" if _noise(cell) % 3 == 0 else "bush", ground)
+	var below := float(layout.runway.end.y) + 8.0
+	for x in range(TILE * 2, layout.size.x - TILE, TILE * 5):
+		if _noise(Vector2i(x, 99)) % 3 == 0:
+			_add("bush", Vector2(x, below))
+	_add("windsock", Vector2(layout.size.x - TILE, layout.taxiway.position.y - 6), int(elapsed * 3.0) % 4)
+	if not layout.hangars.is_empty():
+		var first := layout.hangars[0]
+		_add("drums", Vector2(first.position.x - 6, first.position.y + 12))
+		_add("pump", Vector2(layout.tower.end.x + 4, layout.tower.end.y + 4))
+
+
+func _collect_plane(stand: AirfieldView.StandView) -> void:
 	if stand.plane == PlaneState.DEPARTED:
 		return
-	var at: Vector2 = _plane_positions.get(stand.key, Vector2(_plane_target(stand)))
 	if stand.plane == PlaneState.TAKING_OFF:
-		_draw_take_off(stand)
+		_collect_take_off(stand)
 		return
-	var spinning := int(elapsed * 12.0) % 2
-	_hits.append({"rect": Rect2(at, AirfieldLayout.PLANE_SIZE), "key": stand.key})
-	var at_stand := at.is_equal_approx(Vector2(_stand_origin(stand)))
-	if not at_stand:
-		if _facing_west.get(stand.key, false):
-			_sheets["plane_east"].draw_facing_west(self, at, spinning, Palette.WHITE)
-		else:
-			_sheets["plane_east"].draw(self, at, spinning, Palette.WHITE)
-	elif stand.plane == PlaneState.PANELS_OPEN:
-		_sheets["plane_open"].draw(self, at, 0, Palette.SAND)
-	else:
-		_sheets["plane_south"].draw(self, at, 0, Palette.WHITE)
+	var top_left: Vector2 = _plane_positions.get(stand.key, _plane_target(stand))
+	var ground := top_left + Vector2(AirfieldLayout.PLANE_SIZE) / 2.0
+	var heading: String = _headings.get(stand.key, _resting_heading(stand))
+	var moving := not top_left.is_equal_approx(_plane_target(stand)) or heading != "south"
+	var spinning := int(elapsed * 12.0) % 2 if moving else 0
+	var sprite := "plane_sw"
+	var mirrored := false
+	match heading:
+		"north":
+			sprite = "plane_ne"
+		"east":
+			mirrored = true
+		"west":
+			sprite = "plane_ne"
+			mirrored = true
+		_:
+			if stand.plane == PlaneState.PANELS_OPEN:
+				sprite = "plane_sw_open"
+	var shadow := "plane_ne_shadow" if sprite == "plane_ne" else "plane_sw_shadow"
+	_add(shadow, ground, 0, mirrored, "", 0.0, true)
+	_add(sprite, ground, spinning, mirrored, stand.key)
+	if layout.stands.has(stand.key):
+		var origin: Vector2i = layout.stands[stand.key]
+		_label(stand.label, _screen(ground) + Vector2(-30, 30), Palette.WHITE, AirfieldLayout.STAND_SIZE.x - 4)
+		if stand.warning:
+			_add("cone", Vector2(origin) + Vector2(6, 26))
 
 
-func _draw_take_off(stand: AirfieldView.StandView) -> void:
+func _collect_take_off(stand: AirfieldView.StandView) -> void:
 	var t: float = _take_offs.get(stand.key, TAKE_OFF_SECONDS)
 	if t >= TAKE_OFF_SECONDS:
 		return
 	var progress := t / TAKE_OFF_SECONDS
-	var start := Vector2(float(AirfieldLayout.MARGIN), layout.runway.position.y + (AirfieldLayout.RUNWAY_HEIGHT - AirfieldLayout.PLANE_SIZE.y) / 2.0)
-	var run := progress * progress * (layout.size.x + AirfieldLayout.PLANE_SIZE.x)
-	var lift := maxf(0.0, progress - 0.4) * 60.0
-	var shadow := Vector2(start.x + run, start.y).round()
-	var plane := Vector2(start.x + run, start.y - lift).round()
-	_sheets["plane_shadow"].draw(self, shadow, 0, Color(Palette.INK, 0.5))
-	_sheets["plane_east"].draw(self, plane, int(elapsed * 16.0) % 2, Palette.WHITE)
+	var start := Vector2(AirfieldLayout.MARGIN + AirfieldLayout.PLANE_SIZE.x / 2.0, layout.runway.position.y + AirfieldLayout.RUNWAY_HEIGHT / 2.0)
+	var ground := start + Vector2(progress * progress * (layout.size.x + AirfieldLayout.PLANE_SIZE.x), 0)
+	var lift := maxf(0.0, progress - 0.4) * TAKE_OFF_CLIMB
+	_add("plane_sw_shadow", ground, 0, true, "", 0.0, true)
+	_add("plane_sw", ground, int(elapsed * 16.0) % 2, true, stand.key, lift)
 
 
-func _draw_mechanics(stand: AirfieldView.StandView) -> void:
-	var origin := Vector2(_stand_origin(stand))
-	var base := origin + Vector2(0, AirfieldLayout.PLANE_SIZE.y - 8)
+func _collect_mechanics(stand: AirfieldView.StandView) -> void:
+	if stand.mechanics.is_empty():
+		return
+	var plane_top_left := _stand_top_left(stand)
+	var base := plane_top_left + Vector2(0, AirfieldLayout.PLANE_SIZE.y - 8)
 	if stand.is_main:
-		base = origin + Vector2(AirfieldLayout.PLANE_SIZE.x, 0)
+		base = plane_top_left + Vector2(AirfieldLayout.PLANE_SIZE.x, 0)
+	var plane_screen := _screen(plane_top_left + Vector2(AirfieldLayout.PLANE_SIZE) / 2.0)
 	for index in stand.mechanics.size():
-		var at := (base + Vector2(index * MECHANIC_SIZE.x, 0)).round()
-		_hits.append({"rect": Rect2(at, MECHANIC_SIZE), "key": stand.key})
-		_draw_mechanic(stand.mechanics[index], at, index)
+		var ground := base + Vector2(index * 16, 0) + MECHANIC_FOOT
+		var faces_left := plane_screen.x < _screen(ground).x
+		_collect_mechanic(stand.mechanics[index], ground, index, faces_left, stand.key)
 
 
-func _draw_mechanic(look: Look, at: Vector2, offset: int) -> void:
+func _collect_mechanic(look: Look, ground: Vector2, offset: int, faces_left: bool, key: String) -> void:
 	match look:
 		Look.WORKING:
-			var frame := int(elapsed * 8.0 + offset) % 4
-			_sheets["working"].draw(self, at + Vector2(0, -1 if frame % 2 == 0 else 0), frame, Palette.BLUE)
+			_add("mechanic_working", ground, int(elapsed * 8.0 + offset) % 4, faces_left, key)
 		Look.WAITING:
-			var frame := int(elapsed * 4.0 + offset) % 2
-			_sheets["waiting"].draw(self, at + Vector2(0, -2 if frame == 0 else 0), frame, Palette.ORANGE)
+			_add("mechanic_waiting", ground, int(elapsed * 4.0 + offset) % 2, false, key)
 		Look.RESTING:
-			var frame := int(elapsed * 0.8 + offset) % 2
-			_sheets["resting"].draw(self, at, frame, Palette.STEEL)
+			_add("mechanic_resting", ground, int(elapsed * 0.8 + offset) % 2, faces_left, key)
 
 
 func _label(text: String, at: Vector2, color: Color, max_width: float = -1.0) -> void:
