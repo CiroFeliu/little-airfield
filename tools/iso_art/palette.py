@@ -54,6 +54,7 @@ def index(code):
 RAMP = {name: [index(code) for code in codes.split()] for name, codes in RAMPS.items()}
 INK = index('15111f')
 WHITE = index('fff6da')
+CLOSENESS = np.array([.55, .75, .45])
 BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16 + 1 / 32
 
 
@@ -68,10 +69,9 @@ def reduce(ix, n, keep=()):
     live = dict(zip(c.tolist(), k.tolist()))
     to = {i: i for i in live}
     keep = set(keep)
-    w = np.array([.55, .75, .45])
     while len(live) > n:
         ks = list(live)
-        A = P[ks] * w
+        A = P[ks] * CLOSENESS
         d = ((A[:, None] - A[None]) ** 2).sum(2)
         d += np.eye(len(ks)) * 1e9
         for i, q in enumerate(ks):
@@ -86,6 +86,14 @@ def reduce(ix, n, keep=()):
             if to[q] == b:
                 to[q] = a
     return to
+
+
+def follow(ix, merged):
+    kept = sorted(set(merged.values()))
+    P = np.array(COLOURS, float) * CLOSENESS
+    for q in np.unique(ix[ix < SHADOW]).tolist():
+        if q not in merged:
+            merged[q] = kept[int(((P[kept] - P[q]) ** 2).sum(1).argmin())]
 
 
 def picture_of(ix):

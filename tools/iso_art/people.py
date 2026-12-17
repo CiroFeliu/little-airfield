@@ -94,7 +94,12 @@ def worker(root, f=0):
     arm(t, (-.24, -.02, .38), (-.24, -.58, .20), (-.6, 0, -1), 'cream', skin)
     arm(t, (.24, -.02, .38), (.26, -.50, .80 + [0, .05, .1, .05][f % 4]), (1, 0, -.6), 'cream', skin)
     props.wrench(t, (.30, -.56, .95 + [0, .05, .1, .05][f % 4]), (25, [-34, -12, 14, -10][f % 4], 0), 1.5)
-    h = head(t, (0, -.06, .86), (-4, 0, -14), skin)
+    worker_head(t, (-4, 0, -14))
+
+
+def worker_head(t, rot):
+    skin = 'skinA'
+    h = head(t, (0, -.06, .86), rot, skin)
     face(h, skin)
     br = mat('hairA')
     blob([((k * .3, -.12, -.16), (.14, .2, .16)) for k in (-1, 1)] + [((k * .17, -.25, -.28), (.15, .13, .12)) for k in (-1, 1)] + [((0, -.28, -.32), (.16, .12, .11)), ((0, .12, -.1), (.42, .30, .3))], br, .02, 5, h)
@@ -112,7 +117,12 @@ def waiter(root, f=0):
         hnd = (k * (.58 - .20 * sw), -.06, 1.18 + .12 * sw)
         arm(t, (k * .24, 0, .38), hnd, (k, 0, -.2), 'denim', skin, 'cream', rolled=False, reach=.48)
         props.paddle(t, (hnd[0], -.08, hnd[2] + .04), (0, k * (24 - 30 * sw), 0))
-    h = head(t, (0, -.02, .86), (-14, -5, 0), skin)
+    waiter_head(t, (-14, -5, 0))
+
+
+def waiter_head(t, rot):
+    skin = 'skinB'
+    h = head(t, (0, -.02, .86), rot, skin)
     face(h, skin)
     hm = mat('curls')
     curls = [((0, .10, .12), (.44, .38, .34))]
@@ -139,11 +149,59 @@ def rester(root, f=0):
     arm(t, (-.25, 0, .36), (-.30, -.30, .02), (-1, .3, 0), 'rose', skin)
     arm(t, (.25, 0, .36), (.16, -.40, .30), (1, 0, -.6), 'rose', skin)
     props.mug(t, (.12, -.50, .27), (0, 0, 20), 'cherry')
-    h = head(t, (0, -.01, .86 - .035 * (f % 16 in (0, 1, 2, 13, 14, 15))), (-12, 0, 4), skin)
-    face(h, skin, shut=True, moustache='hairC')
+    rester_head(t, .86 - .035 * (f % 16 in (0, 1, 2, 13, 14, 15)), (-12, 0, 4), True)
+
+
+def rester_head(t, height, rot, shut):
+    skin = 'skinA'
+    h = head(t, (0, -.01, height), rot, skin)
+    face(h, skin, shut=shut, moustache='hairC')
     gr = mat('hairC')
     blob([((k * .36, .10, -.02), (.13, .22, .2)) for k in (-1, 1)] + [((0, .2, 0), (.40, .25, .28))], gr, .02, 5, h)
     cap = mat('denim')
     blob([((0, .06, .22), (.43, .40, .24))], cap, .02, 5, h)
     blob([((0, -.36, .23), (.28, .19, .035), (-6, 0, 0))], cap, .014, 4, h)
     ball(.03, (0, .03, .445), cap, parent=h)
+
+
+STRIDE = .25
+STEP_LIFT = .13
+
+
+def stride(root, f, cloth, boot):
+    w = empty((0, 0, .035 * (f % 2)), parent=root)
+    swing = [1, 0, -1, 0][f]
+    for k in (-1, 1):
+        raised = STEP_LIFT if f % 2 and k == f - 2 else 0
+        leg(w, (k * .13, 0, .50), (k * .13, -k * swing * STRIDE, .17 + raised - .035 * (f % 2)), (0, -1, 0), cloth, boot, k * 4)
+    return w, swing
+
+
+def swinging_arm(t, side, swing, sleeve, skin, **look):
+    hand_at = (side * .33, -.10 + side * swing * .26, .0 + .05 * abs(swing))
+    return arm(t, (side * .25, 0, .38), hand_at, (side * .5, 1, 0), sleeve, skin, **look)
+
+
+def worker_walk(root, f):
+    w, swing = stride(root, f, 'teal', 'wood')
+    t = torso(w, 'cream', 'teal', 5)
+    for side in (-1, 1):
+        swinging_arm(t, side, swing, 'cream', 'skinA')
+    worker_head(t, (-8, 0, 0))
+
+
+def waiter_walk(root, f):
+    w, swing = stride(root, f, 'denim', 'dark')
+    t = torso(w, 'denim', 'denim', 5, vest='lime')
+    for side in (-1, 1):
+        swinging_arm(t, side, swing, 'denim', 'skinB', glove='cream', rolled=False)
+    waiter_head(t, (-8, 0, 0))
+
+
+def rester_walk(root, f):
+    w, swing = stride(root, f, 'olive', 'wood')
+    t = torso(w, 'rose', 'olive', 5, round_=1.12)
+    swinging_arm(t, -1, swing, 'rose', 'skinA')
+    arm(t, (.25, 0, .36), (.16, -.40, .30), (1, 0, -.6), 'rose', 'skinA')
+    props.mug(t, (.12, -.50, .27), (0, 0, 20), 'cherry')
+    rester_head(t, .86, (-8, 0, 0), False)

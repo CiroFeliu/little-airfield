@@ -9,7 +9,7 @@ import people
 import props
 import tiles
 from layout import FOOTPRINTS
-from palette import COLOURS, EMPTY, INK, RAMP, WHITE, reduce, save
+from palette import COLOURS, EMPTY, INK, RAMP, WHITE, follow, reduce, save
 from plane import plane
 from render import PPU, project, render
 from shapes import PLATES, Vector, bpy, empty
@@ -74,6 +74,11 @@ FRAMES = {
     'mechanic_working': [lambda f=f: person(people.worker, f, 38) for f in range(4)],
     'mechanic_waiting': [lambda f=f: person(people.waiter, f) for f in (6, 2)],
     'mechanic_resting': [lambda f=f: person(people.rester, f, 34) for f in (0, 6)],
+    **{
+        f'mechanic_{look}_walk_{side}': [lambda build=build, f=f, turn=turn: person(build, f, turn) for f in range(4)]
+        for look, build in (('working', people.worker_walk), ('waiting', people.waiter_walk), ('resting', people.rester_walk))
+        for side, turn in (('sw', SOUTH), ('ne', NORTH))
+    },
     'hangar_open': [lambda: buildings.hangar(empty((0, 0, 0), (0, 0, SOUTH)), True)],
     'hangar_closed': [lambda: buildings.hangar(empty((0, 0, 0), (0, 0, SOUTH)), False)],
     'shed': [lambda: buildings.shed(empty((0, 0, 0), (0, 0, SOUTH)))],
@@ -90,6 +95,7 @@ FRAMES = {
 }
 
 FLAT = {'tail': 0}
+PALETTE_FOLLOWERS = {name for name in FOOTPRINTS if '_walk' in name} | {'cloud_shadow', 'beacon'}
 
 
 def draw(name, plates):
@@ -119,13 +125,15 @@ def draw(name, plates):
 
 def main():
     drawn = {'tiles': tiles.strip()}
-    drawn['cat'] = handmade.cat(FOOTPRINTS['cat'][0])
+    for name, by_hand in handmade.SHEETS.items():
+        drawn[name] = by_hand(FOOTPRINTS[name][0])
     plates = {}
     for name in FRAMES:
         drawn.update(draw(name, plates))
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    merged = reduce(np.concatenate([ix.ravel() for ix in drawn.values()]), COLOUR_LIMIT, RAMP['orange'] + RAMP['board'] + RAMP['plank'] + [INK, WHITE, RAMP['teal'][0]])
+    merged = reduce(np.concatenate([ix.ravel() for name, ix in drawn.items() if name not in PALETTE_FOLLOWERS]), COLOUR_LIMIT, RAMP['orange'] + RAMP['board'] + RAMP['plank'] + [INK, WHITE, RAMP['teal'][0]])
     for name, ix in drawn.items():
+        follow(ix, merged)
         save(np.vectorize(lambda v: merged.get(v, v))(ix), OUTPUT / f'{name}.png')
     lettering.write(OUTPUT, plates)
     icon.write(ICON, lambda: plane_frame(SOUTH, 20, scale=ICON_SCALE))

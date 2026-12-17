@@ -74,9 +74,12 @@ Two commands, both documented in Taxilane's `docs/guide/cli.md`:
 | no agents, `status.uncommittedChanges` above 0 | The plane is parked close to others with its panels open, or an open toolbox by a quiet project's shed |
 | no agents, no changes, no build | The plane is stored in its hangar; a tail shows in the doorway |
 | `build.running`, `build.waiting` | On the runway, or holding short in queue order |
-| `status.merged` | The plane takes off |
+| `status.merged` | The plane taxis to the runway and takes off for good |
+| `head`, `status.upstream.ahead`: pushed since the last reading | The plane flies a circuit and comes back, unless it is building |
 
 The airfield shows what is happening, not everything that exists, so it stays readable with dozens of projects and worktrees: only active worktrees (with agents, a build, a problem or a take-off) get a stand, projects with none of them are small sheds behind the hangars, and every other worktree is still shown parked or stored.
+
+Planes taxi and mechanics walk only because a reading changed something. The clouds, the cat, the tower's beacon and the windsock mean nothing and never look like planes or people.
 
 - One `status` call takes around half a second of wall time and uses several cores. Poll outside the main thread, never start a round before the previous one ends, and leave a few seconds between rounds.
 - Any field can be `null`, and a command can fail or be missing. The airfield stays up and shows it.

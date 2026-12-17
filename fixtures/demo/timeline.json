@@ -1,19 +1,19 @@
 {
   "rounds": [
     {
-      "seconds": 10,
+      "seconds": 14,
       "folder": "round-1"
     },
     {
-      "seconds": 10,
+      "seconds": 14,
       "folder": "round-2"
     },
     {
-      "seconds": 10,
+      "seconds": 14,
       "folder": "round-3"
     },
     {
-      "seconds": 10,
+      "seconds": 14,
       "folder": "round-4"
     }
   ]

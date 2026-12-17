@@ -78,8 +78,12 @@ When a non-main worktree is pushed between two readings, its plane SHALL taxi to
 - **THEN** its plane doesn't fly
 
 #### Scenario: Merged during the circuit
-- **WHEN** a worktree is merged with no agents while its plane flies its circuit
+- **WHEN** a worktree is merged with no agents while its plane flies its circuit and it isn't landing yet
 - **THEN** the plane flies away without landing and is not drawn afterwards
+
+#### Scenario: Merged while landing
+- **WHEN** a worktree is merged with no agents while its plane lands from its circuit
+- **THEN** the plane lands, taxis to the start of the runway and takes off for good
 
 ### Requirement: Mechanics stay during a circuit
 The mechanics of a plane on a circuit SHALL stay at its stand with their looks, so an agent that waits for the owner is never out of sight. This is the only time mechanics stand at an empty stand.

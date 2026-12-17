@@ -32,6 +32,7 @@ var sheds: Array[Rect2i] = []
 var stands := {}
 var planes := {}
 var hangar_stands: Array[Array] = []
+var hangar_parking: Array[Array] = []
 var lanes: Array[int] = []
 var apron := Rect2i()
 var taxiway := Rect2i()
@@ -105,6 +106,8 @@ func _place_hangar(hangar: AirfieldView.HangarView, x: int, top: int, width: int
 	var others := _others(hangar)
 	var origins: Array[Vector2i] = []
 	hangar_stands.append(origins)
+	var spots: Array[Vector2i] = []
+	hangar_parking.append(spots)
 	for stand in hangar.stands:
 		if stand.is_main:
 			planes[stand.key] = hangar_rect.position + Vector2i((HANGAR_SIZE.x - PLANE_SIZE.x) / 2, HANGAR_SIZE.y - PLANE_SIZE.y)
@@ -118,7 +121,8 @@ func _place_hangar(hangar: AirfieldView.HangarView, x: int, top: int, width: int
 	var per_row := maxi(1, (width - PLANE_SIZE.x) / PARKING_PITCH.x + 1)
 	for parked_index in hangar.parked.size():
 		var cell := Vector2i(parked_index % per_row, parked_index / per_row)
-		planes[hangar.parked[parked_index].key] = Vector2i(x, parking_top) + cell * PARKING_PITCH
+		spots.append(Vector2i(x, parking_top) + cell * PARKING_PITCH)
+		planes[hangar.parked[parked_index].key] = spots[-1]
 	var parking_rows := ceili(hangar.parked.size() / float(per_row))
 	if parking_rows == 0:
 		return parking_top

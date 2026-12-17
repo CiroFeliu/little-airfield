@@ -5,11 +5,11 @@
 Every image under `art/iso/`, and the app's icon `art/icon.png`, is made for Little Airfield by the scripts in `tools/iso_art/`, from models and pixel matrices written in those scripts, and is covered by the repository's [Apache-2.0](LICENSE) licence. No asset pack, downloaded model, traced image or image generator is used. Its palette is also made for this project.
 
 - Planes: `plane_sw`, `plane_sw_open`, `plane_ne`, `plane_sw_shadow`, `plane_ne_shadow`, `tail`
-- Mechanics: `mechanic_working`, `mechanic_waiting`, `mechanic_resting`
+- Mechanics: `mechanic_working`, `mechanic_waiting`, `mechanic_resting`, and their walks `mechanic_working_walk_sw`, `mechanic_working_walk_ne`, `mechanic_waiting_walk_sw`, `mechanic_waiting_walk_ne`, `mechanic_resting_walk_sw`, `mechanic_resting_walk_ne`
 - Buildings: `hangar_open`, `hangar_closed`, `shed`, `tower`
 - Ground: `tiles`
 - Lettering: `font`, a pixel font drawn letter by letter in `tools/iso_art/lettering.py`
-- Things around: `cone`, `toolbox`, `tree`, `bush`, `drums`, `corner`, `cat`, `pump`, `windsock`
+- Things around: `cone`, `toolbox`, `tree`, `bush`, `drums`, `corner`, `cat`, `cat_walking`, `pump`, `windsock`, `beacon`, `cloud_shadow`
 - App icon: `art/icon.png`, the plane's model on the same ground tiles
 
 The scripts use [Blender](https://www.blender.org)'s Python module (GPL-3.0-or-later) as a tool. It isn't included in the repository or the app, and its licence doesn't cover the images made with it.

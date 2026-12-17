@@ -297,7 +297,16 @@
       "folderMissing": false,
       "origin": "taxilane",
       "base": "main",
-      "agents": [],
+      "agents": [
+        {
+          "name": "claude",
+          "state": "working",
+          "stateSource": "claude-code",
+          "herdrState": null,
+          "sessions": [],
+          "activity": null
+        }
+      ],
       "status": {
         "uncommittedChanges": 0,
         "upstream": null,
