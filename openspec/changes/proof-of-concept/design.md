@@ -85,6 +85,11 @@ Plain `RefCounted` classes in `src/model/`, created by the scaffold before the b
 - In demo mode the paths are invented, so a click runs nothing.
 - Alternative considered: opening only waiting mechanics. The owner asked for "that worktree", so any drawn plane or mechanic opens it.
 
+### Mac app
+
+- The owner asked to run it without Godot, on a work machine too, and signs with his own Developer ID. Godot exports a universal `.app`; `scripts/package_mac.sh` signs it with the hardened runtime, notarizes and staples it. The identity and the notary profile come from environment variables, so no name or team id is committed. The export leaves out tests, tools, `local/` and the feed fixtures, and includes the JSON data files (demo rounds, font, plates).
+- Not an installer, which AGENTS.md leaves out: one app to copy. Publishing builds from CI is left for later.
+
 ### Isometric view
 
 The owner rejected the flat top-down view after seeing it ("not even for the PoC"); the target look is the art session's isometric pixel-art render (`art-direction.md`). The layout stays a flat plan in "ground pixels" (16 per tile) and the scene projects it: a ground point `(x, y)` is drawn at `(x - y, (x + y) / 2)`, so one tile becomes a 32×16 diamond. Everything is drawn in order of `x + y` of its ground anchor, so nearer things cover farther ones. Directions: the flat plan's east (the runway) runs down-right on screen and its south (towards the runway) runs down-left.

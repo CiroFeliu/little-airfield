@@ -52,6 +52,10 @@
 
 - [x] 7.1 Record hit rectangles while drawing, open the clicked worktree with `taxilane open` off the main thread in live mode only, and show a failure briefly; update AGENTS.md's read-only decision and scope; verify tests for hit picking and the opener, and one live click
 
+## 8. Mac app
+
+- [x] 8.1 Add a macOS export preset and `scripts/package_mac.sh`, which builds `Little Airfield.app` and, given a Developer ID identity and a notary profile in environment variables, signs, notarizes and staples it; verify the app runs the demo, opens from Finder with live data, and passes `spctl --assess`
+
 ## 5. Checks from AGENTS.md "Checking the work"
 
 - [ ] 5.1 Run `scripts/test.sh` headless and read its output as well as the exit code: no `SCRIPT ERROR` or `ERROR:` lines

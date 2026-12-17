@@ -21,7 +21,7 @@ It's a separate project: Taxilane doesn't need it, and it only reads what Taxila
 
 ## Trying it
 
-**Status:** a proof of concept. There is no installer: you run it from a clone with Godot.
+**Status:** a proof of concept. There is no installer: run it from a clone with Godot, or build a Mac app from it.
 
 ### What you need
 
@@ -44,6 +44,22 @@ The import is only needed the first time and after updating. Each registered pro
 - Click a plane or a mechanic to open that worktree, the same as Cmd+E in Taxilane's app: it runs `taxilane open <worktree>` in the runner chosen there.
 
 It finds `taxilane` on your `PATH`, or in `/opt/homebrew/bin`, `/usr/local/bin` or `~/.local/bin`; set `LITTLE_AIRFIELD_TAXILANE` to use another one. On its own it only runs `taxilane project list --json` and `taxilane status --json`, one round at a time, ten seconds apart.
+
+### Build a Mac app
+
+To run it without Godot installed, package it as `Little Airfield.app`. You need Godot's export template for macOS once: in Godot's editor, *Editor › Manage Export Templates*, or the `templates/macos.zip` of the official templates archive copied to `~/Library/Application Support/Godot/export_templates/4.8.stable/`.
+
+```sh
+./scripts/package_mac.sh
+```
+
+It writes `build/Little Airfield.app` and a zip of it. To sign it with a Developer ID certificate and notarize it, so that macOS opens it without warnings on another Mac, set two variables first: the certificate's name or hash, and a profile saved with `xcrun notarytool store-credentials <profile>`.
+
+```sh
+LITTLE_AIRFIELD_SIGN_IDENTITY="Developer ID Application: …" LITTLE_AIRFIELD_NOTARY_PROFILE=<profile> ./scripts/package_mac.sh
+```
+
+Opened from Finder, the app doesn't see your shell's `PATH`, so it looks for `taxilane` in `/opt/homebrew/bin`, `/usr/local/bin` and `~/.local/bin`.
 
 ### Leave it running
 
