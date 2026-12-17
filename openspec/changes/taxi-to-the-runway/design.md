@@ -44,9 +44,17 @@ A plane taxis when its own place changes for a reason of its worktree: new state
 
 `TAKING_OFF` becomes two phases: a taxi from where the plane is to the start of the runway, then today's roll and climb. The take-off clock starts when the taxi ends, so a long taxi doesn't cut the roll short.
 
+### A push is told from two fields, and flies a circuit
+
+The feed reads each reading's `head` and `status.upstream.ahead`, and `StandMapper` compares them with the previous reading, as it already does for merges. Agents commit and push in one go, so commits waiting to be pushed are rarely seen; a new `head` with nothing ahead is the usual sign. A `git pull` on a work branch looks the same and gives one flight too many, which is accepted.
+
+The circuit has five phases: taxi out, the same roll and climb as a merge, a fly-past from west to east high over the field with its shadow on the ground, a landing from the east that slows along the runway, and the taxi back through the entry. A target that changes meanwhile is only read in the last phase; a merge turns the circuit into the final take-off. A second push during a circuit is ignored.
+
+Alternatives: the opening of the pull request, which Taxilane doesn't report; every commit, too frequent to mean anything; taking off for good on a push, which would empty a stand whose agent may still be working.
+
 ### Mechanics walk along the same lines
 
-A mechanic that appears starts at its hangar's door and walks the stand's lead line in reverse to its place, with a two-frame walk drawn for the purpose, then takes its look. One that goes walks back. Walking pace is half the taxi pace and its own set time is 8 s. Mechanics riding with a taxiing plane keep today's behaviour: they stay beside it with their look.
+A mechanic that appears starts at its hangar's door and walks the stand's lead line in reverse to its place, then takes its look. The three looks are three different people, so each has its own walk and nobody turns into someone else on arrival. One that goes walks back. Walking pace is half the taxi pace and its own set time is 8 s. Mechanics of a plane that taxis to or from a build keep today's behaviour: they stay beside it with their look. On a circuit they stay at the stand.
 
 ### Ambience is its own layer, driven by a seeded clock
 
@@ -56,13 +64,14 @@ Alternatives: shader-driven clouds, smoother but a full-screen pass on every fra
 
 ### The art comes from Fable
 
-The mechanic's walk (two frames, two headings by mirror), the cat's walk (two frames), a cloud shadow and the beacon's two frames are drawn in `tools/iso_art/` following the art direction page of the proof of concept. That work runs on Fable, so it is done in a Fable session; code can use placeholders until it lands.
+The walk of each of the three mechanics (four frames, towards and away from the viewer, the other two headings by mirror), the cat's walk (four frames), a cloud shadow and the beacon's two frames are drawn in `tools/iso_art/` following the art direction page of the proof of concept. That work runs on Fable, so it is done in a Fable session. The new sheets take their colours from the palette the existing ones settle on, so adding them changes no sprite already approved. The cloud shadow uses the one shadow colour of the set; the scene softens it.
 
 ## Risks / Trade-offs
 
 - [Planes pass over each other on a busy taxiway] → Depth order keeps it readable, and taxis are short.
 - [A reading arrives every few seconds with demo rounds of 10 s] → The set time keeps every taxi shorter than a round.
 - [Two layouts in a row move hangars and the planes jump] → Accepted: it is a re-layout of the field, not a move of a worktree.
+- [A circuit lasts longer than a reading] → Its phases don't depend on new readings until it lands.
 - [Constant motion raises the idle cost] → Moving nodes only change their transform; the budget is checked with the benchmark.
 - [Ambience distracts] → One cloud at most, a cat that mostly sleeps, and the owner judges it on a capture before the pull request.
 - [`redraw-only-what-changes` changes shape before merging] → No scene code is written until it is in `main`.

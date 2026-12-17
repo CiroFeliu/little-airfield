@@ -2,7 +2,7 @@
 
 ## 1. Art, in a Fable session (can start before `redraw-only-what-changes` merges)
 
-- [ ] 1.1 Draw the mechanic's two-frame walk, the cat's two-frame walk, a cloud shadow and the beacon's two frames in `tools/iso_art/`, render them into `art/iso/` and add them to `IsoSprite.TABLE`; verify `tests/unit/test_iso_art.gd` and a preview sheet looked at by eye
+- [ ] 1.1 Draw the four-frame walk of each of the three mechanics, the cat's four-frame walk, a cloud shadow and the beacon's two frames in `tools/iso_art/`, render them into `art/iso/` and add them to `IsoSprite.TABLE`; verify `tests/unit/test_iso_art.gd` and a preview sheet looked at by eye
 
 ## 2. Start from the retained scene
 
@@ -19,6 +19,10 @@
 
 - [ ] 4.1 Split the take-off into a taxi to the start of the runway and the roll; verify a unit test that the roll starts only when the taxi ends, and a demo capture mid-taxi
 
+- [ ] 4.2 Read `head` and `status.upstream.ahead` in the parser and tell a push from the previous reading; verify unit tests for each scenario of "A push is a circuit", including `null` and wrongly typed fields
+- [ ] 4.3 Fly the circuit: roll, fly-past, landing and taxi back, with the mechanics at the stand; verify unit tests for the phases, a merge mid-circuit and a second push, and demo captures of the fly-past and the landing
+- [ ] 4.4 Add the push to the table in AGENTS.md "Data"; verify it matches the spec
+
 ## 5. Mechanics walking
 
 - [ ] 5.1 Walk mechanics that appear or go between the hangar's door and their place, taking their look on arrival; verify unit tests and a demo capture of a mechanic walking
@@ -30,13 +34,14 @@
 
 ## 7. Demo and documentation
 
-- [ ] 7.1 Extend the demo timeline with invented rounds that show a plane leaving its hangar, going to the holding line and the runway, coming back, going into its hangar and taking off after a taxi; verify `tests/unit/scene/test_demo_timeline.gd` and a demo run watched end to end
+- [ ] 7.1 Extend the demo timeline with invented rounds that show a plane leaving its hangar, going to the holding line and the runway, coming back, going into its hangar, flying a circuit after a push and taking off after a taxi; verify `tests/unit/scene/test_demo_timeline.gd` and a demo run watched end to end
 - [ ] 7.2 Update the README's "Leave it running" with what the drawing costs now; verify the figures match 6.2
 
 ## 8. Checks from AGENTS.md "Checking the work"
 
 - [ ] 8.1 Run `scripts/test.sh` headless and read its output as well as the exit code
 - [ ] 8.2 Look at demo captures of taxiing, walking and ambience before showing them to the owner
+- [ ] 8.3 Run once with live data, since the parser changes, keeping its captures in `local/`; verify a real push flies one circuit
 
 ## Workflow follow-up
 

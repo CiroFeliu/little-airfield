@@ -58,6 +58,36 @@ A plane that takes off on merge SHALL first taxi from where it stands, its stand
 - **WHEN** a stored worktree is merged with no agents
 - **THEN** its plane rolls out of the hangar's door and taxis to the runway before taking off
 
+### Requirement: A push is a circuit
+When a non-main worktree is pushed between two readings, its plane SHALL taxi to the runway, take off, fly past over the airfield, land and taxi to the place its worktree has by then. A worktree counts as pushed when its upstream lacks none of its commits and, since the previous reading, its commit changed, it had commits to push, or it had no upstream. A plane holding or on the runway for a build SHALL NOT fly, nor one whose project is a shed.
+
+#### Scenario: Commit and push between two readings
+- **WHEN** a worktree with an upstream has a new `head` and `status.upstream.ahead` 0
+- **THEN** its plane flies one circuit and ends at its stand
+
+#### Scenario: First push of a branch
+- **WHEN** `status.upstream` goes from `null` to `ahead` 0
+- **THEN** its plane flies one circuit
+
+#### Scenario: Nothing pushed
+- **WHEN** a worktree gets a commit and `status.upstream.ahead` goes from 0 to 1
+- **THEN** its plane stays where it is
+
+#### Scenario: First reading of a pushed branch
+- **WHEN** the first reading of a project shows a worktree with `status.upstream.ahead` 0
+- **THEN** its plane doesn't fly
+
+#### Scenario: Merged during the circuit
+- **WHEN** a worktree is merged with no agents while its plane flies its circuit
+- **THEN** the plane flies away without landing and is not drawn afterwards
+
+### Requirement: Mechanics stay during a circuit
+The mechanics of a plane on a circuit SHALL stay at its stand with their looks, so an agent that waits for the owner is never out of sight. This is the only time mechanics stand at an empty stand.
+
+#### Scenario: A blocked agent after a push
+- **WHEN** a worktree is pushed and its agent is `blocked`
+- **THEN** the mechanic keeps waving its paddles at the stand while the plane flies
+
 ### Requirement: Mechanics walk to and from their plane
 A mechanic for an agent that appears SHALL walk from its hangar's door to its place by the plane, and one whose agent is gone SHALL walk back to the door and disappear. A mechanic SHALL take its look as soon as it reaches its place. Mechanics in the first reading SHALL be placed without walking.
 
