@@ -36,7 +36,7 @@ None.
 
 ## Out of Scope
 
-- Making names readable: that is `little-airfield-mvp-readable-names`. Names scale with the zoom as they do with the fitting scale, and nothing here changes their size or font.
+- Making names readable: that is `little-airfield-mvp-readable-names`. That change makes names a fixed size on screen; the zoom only places them where their thing is drawn and changes neither their size nor their font.
 - Planes taxiing and other movement, which is `little-airfield-mvp-motion`.
 - On-screen zoom buttons, a minimap, following a plane, and remembering the zoom between runs.
 - New art: none is needed.

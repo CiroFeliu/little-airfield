@@ -20,7 +20,7 @@ This design is written against the scene as that change leaves it, and is implem
 
 **Non-Goals:**
 
-- Readable names: `little-airfield-mvp-readable-names` owns them. Names keep scaling with the airfield.
+- Readable names: `little-airfield-mvp-readable-names` owns them. It makes names a fixed size on screen; the zoom only moves them with what they name.
 - Movement of planes: `little-airfield-mvp-motion`.
 - On-screen controls, following a plane, remembering the zoom between runs.
 
@@ -48,6 +48,8 @@ Alternative considered: free zoom with fractional scales, smoother on a trackpad
 - Arrow keys: pan by a quarter of the window.
 - The wheel, the pinch and the two-finger scroll are ignored while the window doesn't have the focus: macOS sends them to the window under the pointer even then, and the owner asked that scrolling over the airfield while working elsewhere change nothing. `main.gd` already tracks focus for the frame rate.
 
+Checked against Godot's macOS display server: a trackpad's scroll has a gesture phase and arrives as `InputEventPanGesture` in points, the mouse wheel as wheel buttons, and a pinch as `InputEventMagnifyGesture` whose factor is the magnification of that event plus one.
+
 Zoom around a point keeps the airfield point under it: `offset' = point - (point - offset) * new_scale / old_scale`, then rounded to whole window pixels and clamped.
 
 Alternative considered: pan with the right or middle button only, which keeps the click on press but leaves a one-button trackpad without drag-to-pan.
@@ -62,7 +64,9 @@ No `Camera2D`: the airfield node's transform is already what hover, clicks, name
 
 `painted_ground.gd` paints into a `SubViewport` the size of the airfield in art pixels, with the identity transform, and shows it as a child of the airfield with nearest filtering, so the airfield's transform scales and moves it. It paints again only when the plan changes. Zooming, panning and resizing only change the transform.
 
-For whole scales it is the same image as painting at the scale. At Fit's half steps nearest filtering may repeat a different column than painting at the scale did; the pixel comparison of `redraw-only-what-changes` is run again in Fit mode, and if it shows a difference in the ground, Fit keeps painting at the window's scale and only Free mode uses the art-size texture.
+The texture covers what the window shows plus the airfield, with a margin, and is painted again only when the plan changes or the window shows ground outside it. Fit shows the most ground, so zooming in never needs more.
+
+Comparing demo captures in Fit mode before and after, on a Retina screen: the tiles match pixel for pixel, and the only ground that differs is one painted ground marking, which moves by less than one art pixel because it is now placed on whole art pixels like the tiles. The other difference is a name shown under the real pointer, which hover now follows correctly. Both are accepted, so Fit uses the art-size texture too.
 
 Alternative considered: painting at the current scale, the whole airfield, on every zoom step. At scale 16 a large airfield needs a texture over 16384 pixels wide, the limit of many GPUs.
 
@@ -71,7 +75,7 @@ Alternative considered: painting at the current scale, the whole airfield, on ev
 - [`redraw-only-what-changes` changes before it merges] → Implementation starts only after it is in `main`, and this design is re-read against it first.
 - [Godot on macOS may deliver two-finger scroll as wheel events with some mice or settings] → A first task checks which events the trackpad and a mouse send; if scroll arrives as the wheel, the wheel pans with two fingers and zooms with Cmd held, and the spec is updated.
 - [Clicks move from press to release] → A scene test presses and releases without moving and checks the worktree opens once.
-- [Names grow with the zoom and may cover things] → Left to `little-airfield-mvp-readable-names`; if both land, the second checks the other in a zoomed capture.
+- [`little-airfield-mvp-readable-names` turns names into fixed-size labels while this change moves the airfield] → Names are placed from the airfield's transform, whichever lands first; the second to land checks hover and the tower's sign in a zoomed capture.
 - [The other phase-two changes touch `airfield.gd` too] → Changes here stay in input handling and the ground; the second to land carries the other over.
 
 ## Open Questions
