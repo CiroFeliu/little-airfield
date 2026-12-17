@@ -72,7 +72,7 @@ static func _stand(worktree: WorktreeModel, unmerged_before: Dictionary) -> Airf
 
 
 static func _plane(worktree: WorktreeModel, unmerged_before: Dictionary) -> AirfieldView.PlaneState:
-	if worktree.merged and not worktree.is_main:
+	if worktree.merged and not worktree.is_main and worktree.agents.is_empty():
 		return PlaneState.TAKING_OFF if unmerged_before.has(worktree.path) else PlaneState.DEPARTED
 	if worktree.build_running > 0:
 		return PlaneState.ON_RUNWAY
@@ -89,7 +89,7 @@ static func _unmerged_paths(previous: AirfieldModel) -> Dictionary:
 		return paths
 	for project in previous.projects:
 		for worktree in project.worktrees:
-			if not worktree.merged:
+			if not worktree.merged or not worktree.agents.is_empty():
 				paths[worktree.path] = true
 	return paths
 

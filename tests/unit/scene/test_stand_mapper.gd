@@ -200,3 +200,25 @@ func test_missing_folder_or_unreadable_status_shows_a_cone() -> void:
 	assert_true(stands[0].warning)
 	assert_true(stands[1].warning)
 	assert_false(stands[2].warning)
+
+
+func test_merged_with_a_working_agent_stays_on_its_stand() -> void:
+	var before := F.worktree("/a-1")
+	before.agents.append(F.agent(AgentModel.State.WORKING))
+	var after := F.worktree("/a-1")
+	after.merged = true
+	after.agents.append(F.agent(AgentModel.State.WORKING))
+	var view := StandMapper.map(F.single(after), F.single(before))
+	assert_eq(view.all_stands().size(), 1)
+	assert_eq(view.all_stands()[0].plane, PlaneState.PARKED)
+	assert_eq(view.all_stands()[0].mechanics.size(), 1)
+
+
+func test_merged_takes_off_once_its_agents_leave() -> void:
+	var before := F.worktree("/a-1")
+	before.merged = true
+	before.agents.append(F.agent(AgentModel.State.DONE))
+	var after := F.worktree("/a-1")
+	after.merged = true
+	var view := StandMapper.map(F.single(after), F.single(before))
+	assert_eq(view.all_stands()[0].plane, PlaneState.TAKING_OFF)
