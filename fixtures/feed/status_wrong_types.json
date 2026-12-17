@@ -1,0 +1,1 @@
+{"worktrees":[{"path":42,"branch":["main"],"main":"yes","folderMissing":1,"statusProblem":false,"agents":"claude","status":{"uncommittedChanges":"three","merged":"no"},"build":{"running":"one","waiting":1.5}},"not a worktree",{"agents":[{"name":7,"state":3},"not an agent"],"status":[],"build":[]}]}

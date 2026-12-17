@@ -1,0 +1,224 @@
+extends Suite
+
+const F := preload("res://tests/scene_fixtures.gd")
+const PlaneState := AirfieldView.PlaneState
+const Look := AirfieldView.Look
+
+
+func _first_stand(item: WorktreeModel) -> AirfieldView.StandView:
+	return StandMapper.map(F.single(item)).all_stands()[0]
+
+
+func test_busy_projects_get_hangars_in_order_with_main_in_the_doorway() -> void:
+	var a := F.project("alpha", [F.busy_main("/a"), F.busy("/a-1"), F.busy("/a-2")] as Array[WorktreeModel])
+	var b := F.project("bravo", [F.busy_main("/b")] as Array[WorktreeModel])
+	var view := StandMapper.map(F.airfield([a, b] as Array[ProjectModel]))
+	assert_eq(view.hangars.map(func(h): return h.name), ["alpha", "bravo"])
+	assert_eq(view.hangars[0].stands.size(), 3)
+	assert_true(view.hangars[0].stands[0].is_main)
+	assert_true(view.sheds.is_empty())
+
+
+func test_only_active_worktrees_get_a_stand() -> void:
+	var worktrees: Array[WorktreeModel] = []
+	for index in 80:
+		worktrees.append(F.busy("/w%d" % index) if index < 5 else F.worktree("/w%d" % index))
+	var view := StandMapper.map(F.airfield([F.project("alpha", worktrees)] as Array[ProjectModel]))
+	assert_eq(view.hangars[0].stands.size(), 5)
+	assert_eq(view.hangars[0].stored, 75)
+
+
+func test_builds_problems_and_take_offs_make_a_worktree_active() -> void:
+	var building := F.worktree("/a-1")
+	building.build_running = 1
+	var waiting := F.worktree("/a-2")
+	waiting.build_waiting = 1
+	var missing := F.worktree("/a-3")
+	missing.folder_missing = true
+	var view := StandMapper.map(F.airfield([F.project("alpha", [building, waiting, missing] as Array[WorktreeModel])] as Array[ProjectModel]))
+	assert_eq(view.hangars[0].stands.size(), 3)
+
+
+func test_detached_worktree_is_labelled_detached() -> void:
+	assert_eq(_first_stand(F.busy("/a-1", "")).label, "detached")
+
+
+func test_three_agents_get_three_looks() -> void:
+	var item := F.worktree("/a-1")
+	item.agents = [F.agent(AgentModel.State.WORKING), F.agent(AgentModel.State.BLOCKED), F.agent(AgentModel.State.IDLE)] as Array[AgentModel]
+	assert_eq(_first_stand(item).mechanics, [Look.WORKING, Look.WAITING, Look.RESTING] as Array[Look])
+
+
+func test_done_unknown_and_null_states_rest() -> void:
+	assert_eq(StandMapper.look_of(AgentModel.State.DONE), Look.RESTING)
+	assert_eq(StandMapper.look_of(AgentModel.State.IDLE), Look.RESTING)
+	assert_eq(StandMapper.look_of(AgentModel.state_from(null)), Look.RESTING)
+	assert_eq(StandMapper.look_of(AgentModel.state_from("thinking")), Look.RESTING)
+
+
+func test_state_change_shows_in_next_round() -> void:
+	var before := F.busy("/a-1")
+	var after := F.busy("/a-1", "feature/x", AgentModel.State.BLOCKED)
+	var view := StandMapper.map(F.single(after), F.single(before))
+	assert_eq(view.all_stands()[0].mechanics, [Look.WAITING] as Array[Look])
+
+
+func test_changes_without_agents_park_in_a_busy_project() -> void:
+	var parked := F.worktree("/a-1")
+	parked.uncommitted_changes = 5
+	var view := StandMapper.map(F.airfield([F.project("alpha", [F.busy_main("/a"), parked] as Array[WorktreeModel])] as Array[ProjectModel]))
+	assert_eq(view.hangars[0].stands.size(), 1)
+	assert_eq(view.hangars[0].parked.size(), 1)
+	assert_eq(view.hangars[0].parked[0].plane, PlaneState.PANELS_OPEN)
+	assert_true(view.hangars[0].parked[0].mechanics.is_empty())
+
+
+func test_changes_with_an_agent_keep_the_plane_at_its_stand() -> void:
+	var item := F.busy("/a-1")
+	item.uncommitted_changes = 5
+	assert_eq(_first_stand(item).plane, PlaneState.PARKED)
+
+
+func test_idle_worktrees_are_stored() -> void:
+	var view := StandMapper.map(F.airfield([F.project("alpha", [F.busy_main("/a"), F.worktree("/a-1"), F.worktree("/a-2")] as Array[WorktreeModel])] as Array[ProjectModel]))
+	assert_eq(view.hangars[0].stored, 2)
+	assert_eq(view.all_stands().size(), 1)
+
+
+func test_quiet_projects_become_sheds_with_their_parked_count() -> void:
+	var parked := F.worktree("/b-1")
+	parked.uncommitted_changes = 2
+	var quiet := F.project("bravo", [F.main_worktree("/b"), parked, F.worktree("/b-2")] as Array[WorktreeModel])
+	var busy := F.project("alpha", [F.busy_main("/a")] as Array[WorktreeModel])
+	var view := StandMapper.map(F.airfield([busy, quiet] as Array[ProjectModel]))
+	assert_eq(view.hangars.size(), 1)
+	assert_eq(view.sheds.size(), 1)
+	assert_eq(view.sheds[0].name, "bravo")
+	assert_eq(view.sheds[0].parked, 1)
+
+
+func test_thirty_projects_three_busy() -> void:
+	var projects: Array[ProjectModel] = []
+	for index in 30:
+		var main := F.busy_main("/p%d" % index) if index % 10 == 0 else F.main_worktree("/p%d" % index)
+		projects.append(F.project("p%d" % index, [main] as Array[WorktreeModel]))
+	var view := StandMapper.map(F.airfield(projects))
+	assert_eq(view.hangars.size(), 3)
+	assert_eq(view.sheds.size(), 27)
+
+
+func test_builds_go_to_runway_and_holding_line_in_queue_order() -> void:
+	var x := F.worktree("/x")
+	x.build_running = 1
+	var y := F.worktree("/y")
+	y.build_waiting = 2
+	var z := F.worktree("/z")
+	z.build_waiting = 1
+	var view := StandMapper.map(F.airfield([F.project("alpha", [x, y] as Array[WorktreeModel]), F.project("bravo", [z] as Array[WorktreeModel])] as Array[ProjectModel]))
+	assert_eq(view.runway.map(func(s): return s.key), ["/x"])
+	assert_eq(view.holding.map(func(s): return s.key), ["/z", "/y"])
+	assert_eq(view.holding[1].holding_position, 1)
+
+
+func test_equal_places_are_ordered_by_project_then_path() -> void:
+	var b := F.worktree("/b")
+	b.build_waiting = 1
+	var a := F.worktree("/a")
+	a.build_waiting = 1
+	var c := F.worktree("/c")
+	c.build_waiting = 1
+	var view := StandMapper.map(F.airfield([F.project("alpha", [b, a] as Array[WorktreeModel]), F.project("bravo", [c] as Array[WorktreeModel])] as Array[ProjectModel]))
+	assert_eq(view.holding.map(func(s): return s.key), ["/a", "/b", "/c"])
+
+
+func test_mechanics_stay_at_the_stand_while_building() -> void:
+	var item := F.busy("/a-1")
+	item.build_running = 1
+	var stand := _first_stand(item)
+	assert_eq(stand.plane, PlaneState.ON_RUNWAY)
+	assert_eq(stand.mechanics, [Look.WORKING] as Array[Look])
+
+
+func test_merge_seen_while_running_takes_off() -> void:
+	var before := F.worktree("/a-1")
+	var after := F.worktree("/a-1")
+	after.merged = true
+	var view := StandMapper.map(F.single(after), F.single(before))
+	assert_eq(view.all_stands()[0].plane, PlaneState.TAKING_OFF)
+
+
+func test_merged_on_first_round_is_not_drawn() -> void:
+	var item := F.worktree("/a-1")
+	item.merged = true
+	var view := StandMapper.map(F.single(item))
+	assert_true(view.all_stands().is_empty())
+	assert_eq(view.sheds.size(), 1)
+	assert_eq(view.sheds[0].parked, 0)
+
+
+func test_merged_in_both_rounds_is_not_drawn() -> void:
+	var before := F.worktree("/a-1")
+	before.merged = true
+	var after := F.worktree("/a-1")
+	after.merged = true
+	assert_true(StandMapper.map(F.single(after), F.single(before)).all_stands().is_empty())
+
+
+func test_main_checkout_never_takes_off() -> void:
+	var before := F.busy_main("/a")
+	var after := F.busy_main("/a")
+	after.merged = true
+	assert_eq(StandMapper.map(F.single(after), F.single(before)).all_stands()[0].plane, PlaneState.PARKED)
+
+
+func test_feed_problem_goes_on_the_tower() -> void:
+	var model := AirfieldModel.new()
+	model.problem = AirfieldModel.TAXILANE_NOT_FOUND
+	var view := StandMapper.map(model)
+	assert_eq(view.tower_sign, "Taxilane not found")
+	assert_true(view.hangars.is_empty())
+	assert_true(view.sheds.is_empty())
+
+
+func test_failed_project_keeps_a_closed_hangar_and_others_do_not() -> void:
+	var failing := F.project("alpha", [] as Array[WorktreeModel])
+	failing.problem = "status exited with 1"
+	var fine := F.project("bravo", [F.busy_main("/b")] as Array[WorktreeModel])
+	var view := StandMapper.map(F.airfield([failing, fine] as Array[ProjectModel]))
+	assert_true(view.hangars[0].closed)
+	assert_eq(view.hangars[0].reason, "status exited with 1")
+	assert_false(view.hangars[1].closed)
+
+
+func test_missing_folder_or_unreadable_status_shows_a_cone() -> void:
+	var missing := F.worktree("/a-1")
+	missing.folder_missing = true
+	var unreadable := F.worktree("/a-2")
+	unreadable.problem = "not a git repository"
+	var view := StandMapper.map(F.airfield([F.project("alpha", [missing, unreadable, F.busy("/a-3")] as Array[WorktreeModel])] as Array[ProjectModel]))
+	var stands := view.all_stands()
+	assert_true(stands[0].warning)
+	assert_true(stands[1].warning)
+	assert_false(stands[2].warning)
+
+
+func test_merged_with_a_working_agent_stays_on_its_stand() -> void:
+	var before := F.worktree("/a-1")
+	before.agents.append(F.agent(AgentModel.State.WORKING))
+	var after := F.worktree("/a-1")
+	after.merged = true
+	after.agents.append(F.agent(AgentModel.State.WORKING))
+	var view := StandMapper.map(F.single(after), F.single(before))
+	assert_eq(view.all_stands().size(), 1)
+	assert_eq(view.all_stands()[0].plane, PlaneState.PARKED)
+	assert_eq(view.all_stands()[0].mechanics.size(), 1)
+
+
+func test_merged_takes_off_once_its_agents_leave() -> void:
+	var before := F.worktree("/a-1")
+	before.merged = true
+	before.agents.append(F.agent(AgentModel.State.DONE))
+	var after := F.worktree("/a-1")
+	after.merged = true
+	var view := StandMapper.map(F.single(after), F.single(before))
+	assert_eq(view.all_stands()[0].plane, PlaneState.TAKING_OFF)

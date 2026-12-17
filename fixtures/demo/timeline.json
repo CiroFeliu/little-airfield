@@ -1,0 +1,16 @@
+{
+  "rounds": [
+    {
+      "seconds": 10,
+      "folder": "round-1"
+    },
+    {
+      "seconds": 10,
+      "folder": "round-2"
+    },
+    {
+      "seconds": 10,
+      "folder": "round-3"
+    }
+  ]
+}

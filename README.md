@@ -8,18 +8,99 @@ One look tells you who is busy, who is waiting for you and what is ready to take
 Little Airfield gets its data from [Taxilane](https://taxilane.dev), which knows which agent is working where and who holds each shared resource of the machine.
 It's a separate project: Taxilane doesn't need it, and it only reads what Taxilane reports.
 
-**Status:** a proof of concept, just started. There is nothing to install yet.
-
 ## How the airfield reads
 
 | In your machine | On the airfield |
 |---|---|
-| A project | A hangar |
-| A worktree | A stand with its plane |
+| A project | A hangar, or a small shed when nothing is happening in it |
+| A worktree | A plane: on a stand when an agent works on it, parked with its panels open when it has changes, stored in the hangar otherwise |
 | An agent working | A mechanic repairing the plane |
 | An agent waiting for you | The mechanic waving marshalling paddles |
 | The build queue | Planes holding short of the runway |
 | A merged branch | The plane takes off |
+
+## Trying it
+
+**Status:** a proof of concept. There is no installer: run it from a clone with Godot, or build a Mac app from it.
+
+### What you need
+
+- A Mac. It's only been tried on macOS so far.
+- [Godot 4.8](https://godotengine.org), on your `PATH` as `godot`. With Homebrew: `brew install --cask godot`.
+- [Taxilane](https://taxilane.dev) 1.3 or later, with your projects registered in it (they are if you use Taxilane's desktop app). Without Taxilane you can still watch the demo.
+
+### Run it
+
+```sh
+git clone https://github.com/CiroFeliu/little-airfield.git
+cd little-airfield
+godot --headless --path . --import
+godot --path .
+```
+
+The import is only needed the first time and after updating. Each registered project becomes a hangar, or a small shed when nothing is happening in it, and each worktree a plane.
+
+- Rest the pointer on a plane, a hangar or a shed to read its name.
+- Click a plane or a mechanic to open that worktree, the same as Cmd+E in Taxilane's app: it runs `taxilane open <worktree>` in the runner chosen there.
+
+It finds `taxilane` on your `PATH`, or in `/opt/homebrew/bin`, `/usr/local/bin` or `~/.local/bin`; set `LITTLE_AIRFIELD_TAXILANE` to use another one. On its own it only runs `taxilane project list --json` and `taxilane status --json`, one round at a time, ten seconds apart.
+
+### Build a Mac app
+
+To run it without Godot installed, package it as `Little Airfield.app`. You need Godot's export template for macOS once: in Godot's editor, *Editor › Manage Export Templates*, or the `templates/macos.zip` of the official templates archive copied to `~/Library/Application Support/Godot/export_templates/4.8.stable/`.
+
+```sh
+./scripts/package_mac.sh
+```
+
+It writes `build/Little Airfield.app` and a zip of it. To sign it with a Developer ID certificate and notarize it, so that macOS opens it without warnings on another Mac, set two variables first: the certificate's name or hash, and a profile saved with `xcrun notarytool store-credentials <profile>`.
+
+```sh
+LITTLE_AIRFIELD_SIGN_IDENTITY="Developer ID Application: …" LITTLE_AIRFIELD_NOTARY_PROFILE=<profile> ./scripts/package_mac.sh
+```
+
+Opened from Finder, the app doesn't see your shell's `PATH`, so it looks for `taxilane` in `/opt/homebrew/bin`, `/usr/local/bin` and `~/.local/bin`.
+
+### Leave it running
+
+```sh
+nohup godot --path . >/dev/null 2>&1 &
+```
+
+Put the window on a side screen or another desktop. It draws at 15 frames per second, and at 6 when it isn't the window in front. It's a normal window, not a desktop background.
+
+What it costs: the drawing takes about a tenth of one core. Most of the cost is Taxilane's `status` in every repository, which grows with the number of repositories: with seven, about half a core on average.
+
+### Update it
+
+```sh
+git pull
+godot --headless --path . --import
+```
+
+### Demo mode
+
+With invented projects and no Taxilane at all:
+
+```sh
+godot --path . -- --demo
+```
+
+A capture of the demo, written after three seconds (only in demo mode, so live data never ends up in an image):
+
+```sh
+godot --path . -- --demo --capture airfield.png --capture-after 3
+```
+
+## Running the tests
+
+You need [Godot 4.8](https://godotengine.org) on your `PATH` as `godot` (or set `GODOT` to its path).
+
+```sh
+./scripts/test.sh
+```
+
+It imports the project, runs every test headless and fails when a test fails or the engine prints an error.
 
 ## Built by AI
 
