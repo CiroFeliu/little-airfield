@@ -1,6 +1,7 @@
 extends Node2D
 
 const USAGE_EXIT := 2
+const OPEN_TIMEOUT_MSEC := 90000
 const FPS_FOCUSED := 15
 const FPS_IN_BACKGROUND := 6
 
@@ -29,6 +30,10 @@ func _ready() -> void:
 		add_child(feed)
 	else:
 		_start_live()
+	if options.capture_path != "" and DisplayServer.get_name() == "headless":
+		printerr("Could not capture: nothing is drawn without a window")
+		get_tree().quit(USAGE_EXIT)
+		return
 	if options.capture_path != "":
 		_capture_later(options.capture_path, options.capture_after)
 
@@ -37,7 +42,9 @@ func _start_live() -> void:
 	var feed := LiveFeed.new()
 	feed.round_ready.connect(_on_round)
 	add_child(feed)
-	_opener = WorktreeOpener.new(ProcessRunner.new(), TaxilaneLocator.find, _on_open_failed)
+	var opener_runner := ProcessRunner.new()
+	opener_runner.timeout_msec = OPEN_TIMEOUT_MSEC
+	_opener = WorktreeOpener.new(opener_runner, TaxilaneLocator.find, _on_open_failed)
 	_airfield.worktree_clicked.connect(_opener.open)
 
 
@@ -48,7 +55,7 @@ func _on_open_failed(reason: String) -> void:
 
 func _exit_tree() -> void:
 	if _opener != null:
-		_opener.wait()
+		_opener.stop()
 
 
 func _on_round(model: AirfieldModel) -> void:
@@ -79,6 +86,10 @@ func _capture_later(path: String, seconds: float) -> void:
 	await get_tree().create_timer(seconds).timeout
 	await RenderingServer.frame_post_draw
 	var image := get_viewport().get_texture().get_image()
+	if image == null or image.is_empty():
+		printerr("Could not capture: nothing is drawn without a window")
+		get_tree().quit(1)
+		return
 	var error := image.save_png(path)
 	if error != OK:
 		printerr("Could not write the capture to %s" % path)

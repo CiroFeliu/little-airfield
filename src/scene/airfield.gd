@@ -63,10 +63,23 @@ func show_view(next: AirfieldView) -> void:
 	_offset = _content_rect().position
 	_markings.update(layout)
 	_ground.queue_redraw()
+	_forget_gone(view)
 	for stand in view.all_stands():
 		if stand.plane == PlaneState.TAKING_OFF and not _take_offs.has(stand.key):
 			_take_offs[stand.key] = 0.0
 	queue_redraw()
+
+
+func _forget_gone(next: AirfieldView) -> void:
+	var present := {}
+	for stand in next.all_stands():
+		present[stand.key] = true
+		if stand.plane != PlaneState.TAKING_OFF:
+			_take_offs.erase(stand.key)
+	for state in [_plane_positions, _headings, _take_offs]:
+		for key in state.keys():
+			if not present.has(key):
+				state.erase(key)
 
 
 func show_notice(text: String) -> void:
@@ -400,10 +413,10 @@ func _collect_plane(stand: AirfieldView.StandView) -> void:
 	var lines: Array[String] = [stand.label]
 	_add(sprite, ground, spinning, mirrored, stand.key, 0.0, false, lines)
 	_things[-1]["text"] = Lettering.short_branch(stand.label)
-	if layout.stands.has(stand.key):
-		var origin: Vector2i = layout.stands[stand.key]
-		if stand.warning:
-			_add("cone", Vector2(origin) + Vector2(6, 26))
+	if stand.warning and layout.stands.has(stand.key):
+		_add("cone", Vector2(layout.stands[stand.key]) + Vector2(6, 26))
+	elif stand.warning and stand.is_main:
+		_add("cone", _stand_top_left(stand) + Vector2(-6, AirfieldLayout.PLANE_SIZE.y))
 
 
 func _collect_take_off(stand: AirfieldView.StandView) -> void:

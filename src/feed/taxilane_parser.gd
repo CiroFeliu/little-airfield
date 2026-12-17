@@ -21,6 +21,9 @@ static func parse_status(text: String, project: ProjectModel) -> ProjectModel:
 	if document == null:
 		project.problem = UNREADABLE_OUTPUT
 		return project
+	if not document.has("worktrees"):
+		project.problem = UNREADABLE_OUTPUT
+		return project
 	for entry in _array(document, "worktrees"):
 		if entry is Dictionary:
 			project.worktrees.append(_worktree(entry))

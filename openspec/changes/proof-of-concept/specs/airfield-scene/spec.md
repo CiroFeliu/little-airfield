@@ -75,25 +75,29 @@ Each agent of a worktree SHALL be a mechanic next to its plane. `working` SHALL 
 - **THEN** its mechanic switches to waving paddles within one round
 
 ### Requirement: Builds at the runway in queue order
-A worktree whose `build.running` is above 0 SHALL have its plane on the runway. Worktrees whose `build.waiting` is not `null` SHALL have their planes holding short of the runway, in ascending order of `build.waiting`, across all projects, the first one nearest where take-offs start. Their mechanics SHALL stay at the stand. A moving plane SHALL face where it moves.
+A worktree whose `build.running` is above 0 SHALL have its plane on the runway. Worktrees whose `build.waiting` is not `null` SHALL have their planes holding short of the runway, in ascending order of `build.waiting`, across all projects, the first one nearest where take-offs start. Their mechanics SHALL go with the plane and stand beside it, so no mechanic works at an empty stand. A moving plane SHALL face where it moves.
 
 #### Scenario: One building, two waiting
 - **WHEN** worktree X has `build.running` 1, Y has `build.waiting` 2 and Z has `build.waiting` 1
 - **THEN** X's plane is on the runway, Z's plane is first in the holding line and Y's second
 
 ### Requirement: Take-off on merge
-When a non-main worktree seen unmerged in one round is `status.merged` in a later round, its plane SHALL taxi to the runway and take off once. A worktree already merged the first time it is seen SHALL NOT be drawn, since its plane has already left.
+When a non-main worktree seen unmerged, or merged with agents still in it, in one round is `status.merged` with no agents in a later round, its plane SHALL taxi to the runway and take off once. While agents are still working in a merged worktree it SHALL stay on its stand. A worktree that takes off again later, after its path is reused, SHALL take off again. A worktree already merged the first time it is seen SHALL NOT be drawn, since its plane has already left.
 
 #### Scenario: Merged while the app runs
 - **WHEN** a worktree was not merged in the previous round and is merged in this one
 - **THEN** its plane takes off and is not drawn afterwards
+
+#### Scenario: Merged with an agent still working
+- **WHEN** a worktree is merged and still has a working agent
+- **THEN** its plane stays on its stand with the mechanic, and takes off once the agent is gone
 
 #### Scenario: Merged before the app started
 - **WHEN** the first round shows a merged worktree
 - **THEN** nothing is drawn for it and nothing takes off
 
 ### Requirement: Feed problems are visible
-The scene SHALL stay up whatever the feed reports. "Taxilane not found" or a failed `project list` SHALL be shown as a sign on the control tower with its one-line reason. A project whose `status` failed SHALL show its hangar closed with its reason. A worktree with a missing folder or an unreadable status SHALL show a warning cone at its stand.
+The scene SHALL stay up whatever the feed reports. "Taxilane not found" or a failed `project list` SHALL be shown as a sign on the control tower with its one-line reason. A project whose `status` failed SHALL show its hangar closed with its reason. A worktree with a missing folder or an unreadable status SHALL show a warning cone at its stand, or by the doorway for a main checkout. A `status` output without a `worktrees` list, as in a multirepo folder, SHALL count as unreadable.
 
 #### Scenario: Taxilane missing
 - **WHEN** the model is marked "Taxilane not found"

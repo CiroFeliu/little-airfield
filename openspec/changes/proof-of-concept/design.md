@@ -198,3 +198,9 @@ Art and feed are merged into `feature/poc` when done; the batches only share the
 - Art sessions: `little-airfield-poc-art-craft` (worktree `poc-art-craft`) was asked for task 6.2 and to split work with `little-airfield-poc-art`; a `poc-art-iso` worktree also exists. Sprites arrive on their branches and are merged into `feature/poc`.
 - Next, in order: 6.1 (switch `airfield.gd` to `Iso` and `IsoSprite`, draw in depth order, demo capture), 6.3, 6.4, merge 6.2, then group 5, `code-review high`, archive, update from `main`, pull request assigned to the owner.
 - The owner approved the click that runs `taxilane open` on a worktree (task 7.1).
+
+## Handoff (2026-12-17, night)
+
+- `feature/poc` holds the whole PoC, pushed. The last commit fixes the nine findings of `code-review high` (opener timeout and stop, mechanics with their plane as the owner asked, cone for a main checkout, per-plane state pruned, merged worktrees with agents stay, multirepo status output counts as unreadable, headless capture refused, ad-hoc signing of unsigned builds); 146 tests pass.
+- The Mac app builds, signs and notarizes with `scripts/package_mac.sh`; the identity and notary profile come from environment variables.
+- Pending, in order: integrate the art session's tail redraw and app icon (asked to `poc-art-craft-33`, branch `feature/poc-art-craft`), a final demo capture and live run (tasks 5.1–5.3), archive the change, update from `main`, open the pull request assigned to the owner. `optimize-idle-cost` is planned next and archives after this change.

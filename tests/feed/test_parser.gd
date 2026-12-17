@@ -142,3 +142,9 @@ func test_status_not_json_is_unreadable() -> void:
 	var project := _status("not_json.txt")
 	assert_eq(project.problem, TaxilaneParser.UNREADABLE_OUTPUT)
 	assert_true(project.worktrees.is_empty())
+
+
+func test_status_without_a_worktrees_list_is_unreadable() -> void:
+	var project := TaxilaneParser.parse_status('{"groups": [], "ungrouped": [], "failures": []}', ProjectModel.new())
+	assert_eq(project.problem, TaxilaneParser.UNREADABLE_OUTPUT)
+	assert_true(project.worktrees.is_empty())

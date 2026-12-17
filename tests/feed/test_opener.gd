@@ -48,3 +48,13 @@ func test_a_missing_taxilane_runs_nothing() -> void:
 	opener.wait()
 	assert_eq(runner.calls().size(), 0)
 	assert_false(opener.is_busy())
+
+
+func test_stop_asks_the_runner_to_stop_and_waits() -> void:
+	var runner := FakeRunner.new()
+	runner.delay_msec = 100
+	var opener := _opener(runner)
+	opener.open(WORKTREE)
+	opener.stop()
+	assert_eq(runner.stop_requests, 1)
+	assert_false(opener.is_busy())

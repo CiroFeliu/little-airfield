@@ -36,6 +36,11 @@ func is_busy() -> bool:
 	return busy
 
 
+func stop() -> void:
+	_runner.request_stop()
+	wait()
+
+
 func wait() -> void:
 	if _thread != null:
 		_thread.wait_to_finish()
