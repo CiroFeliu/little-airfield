@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from layout import FOOTPRINTS
-from lettering import mirror, paint
+from lettering import GLYPHS, mirror, paint
 from tiles import NAMES
 
 ART = Path(__file__).resolve().parents[2] / 'art' / 'iso'
@@ -93,10 +93,23 @@ def contact(scale, path):
     canvas.resize((canvas.width * scale, canvas.height * scale), Image.NEAREST).save(path)
 
 
+def letters(scale, path):
+    glyphs = [g for g in GLYPHS if g != ' ']
+    lines = [''.join(glyphs[i:i + 14]) for i in range(0, len(glyphs), 14)]
+    canvas = Image.new('RGBA', (240 * scale, len(lines) * 64 * scale), '#fbe0b6')
+    for row, line in enumerate(lines):
+        for x, right, down in ((55, (1, 0), (0, 1)), (175, (1.049, .524), (-1.466, .732))):
+            spot = {'centre': (x, row * 64 + 32), 'right': right, 'down': down, 'length': 200, 'ink': '17283a'}
+            canvas = paint(canvas, line, spot, scale)
+    canvas.save(path)
+
+
 if __name__ == '__main__':
     folder = Path(sys.argv[1])
     folder.mkdir(parents=True, exist_ok=True)
     contact(3, folder / 'contact.png')
+    letters(1, folder / 'letters_x1.png')
+    letters(2, folder / 'letters_x2.png')
     scene(1, folder / 'scene_x1.png')
     scene(2, folder / 'scene_x2.png')
     scene(3, folder / 'scene_x3.png')

@@ -74,14 +74,64 @@ func test_a_new_round_with_the_same_airfield_redraws_nothing() -> void:
 	airfield.free()
 
 
-func test_resting_the_pointer_on_a_plane_names_its_branch() -> void:
-	var airfield := _airfield()
+func _point_at(airfield: Airfield, node: ThingNode) -> void:
 	var motion := InputEventMouseMotion.new()
-	motion.position = airfield.to_global(_plane(airfield, "/a-1").screen_rect().get_center())
+	motion.position = airfield.to_global(_opaque_point(node))
 	airfield._unhandled_input(motion)
 	airfield._process(STEP)
-	var texts := airfield.labels().map(func(label: Dictionary) -> String: return label["text"])
-	assert_true(texts.has("feature/waits"), str(texts))
+
+
+func _tag_lines(airfield: Airfield) -> Array:
+	return airfield.labels().map(func(label: Dictionary) -> Array: return label["lines"])
+
+
+func test_resting_the_pointer_on_a_plane_names_its_branch() -> void:
+	var airfield := _airfield()
+	_point_at(airfield, _plane(airfield, "/a-1"))
+	assert_eq(_tag_lines(airfield), [["feature/waits"]])
+	airfield.free()
+
+
+func test_resting_the_pointer_on_a_mechanic_names_its_branch() -> void:
+	var airfield := _airfield()
+	for node in airfield.thing_nodes():
+		if node.key == "/a-2" and node.sprite_name.begins_with("mechanic"):
+			_point_at(airfield, node)
+	assert_eq(_tag_lines(airfield), [["feature/rests"]])
+	airfield.free()
+
+
+func test_the_tag_stays_while_a_mechanic_moves_under_the_pointer() -> void:
+	var airfield := _airfield()
+	for node in airfield.thing_nodes():
+		if node.sprite_name != "mechanic_waiting":
+			continue
+		var top_left := node.sprite.top_left(node.at)
+		for index in node.sprite.frame_size.x * node.sprite.frame_size.y:
+			var point := top_left + Vector2(index % node.sprite.frame_size.x + 0.5, index / node.sprite.frame_size.x + 0.5)
+			var first := node.sprite.opaque_at(top_left, point, 0, node.mirrored)
+			if first != node.sprite.opaque_at(top_left, point, 1, node.mirrored):
+				assert_true(node.rests_under(point))
+	airfield.free()
+
+
+func test_the_tag_goes_when_the_pointer_leaves() -> void:
+	var airfield := _airfield()
+	_point_at(airfield, _plane(airfield, "/a-1"))
+	airfield.notification(Node.NOTIFICATION_WM_MOUSE_EXIT)
+	airfield._process(STEP)
+	assert_eq(_tag_lines(airfield), [])
+	airfield.free()
+
+
+func test_the_tower_and_the_notice_use_tags() -> void:
+	var airfield := _airfield()
+	var model := F.airfield([] as Array[ProjectModel])
+	model.problem = "Taxilane not found"
+	airfield.show_view(StandMapper.map(model))
+	airfield.show_notice("Could not open")
+	airfield._process(STEP)
+	assert_eq(_tag_lines(airfield), [["Taxilane not found"], ["Could not open"]])
 	airfield.free()
 
 

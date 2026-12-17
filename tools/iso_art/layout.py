@@ -1,5 +1,5 @@
 MECHANIC = (48, 48), (16, 16)
-PLANE = (88, 72), (48, 32)
+PLANE = (88, 76), (48, 48)
 HANGAR = (160, 136), (96, 64)
 FOOTPRINTS = {
     'plane_sw': PLANE,
@@ -10,7 +10,7 @@ FOOTPRINTS = {
     'mechanic_resting': MECHANIC,
     'hangar_open': HANGAR,
     'hangar_closed': HANGAR,
-    'shed': ((64, 64), (32, 32)),
+    'shed': ((80, 64), (32, 32)),
     'tower': ((96, 150), (48, 48)),
     'tail': ((40, 32), (8, 8)),
     'tree': ((40, 56), (16, 16)),
