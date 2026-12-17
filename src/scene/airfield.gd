@@ -14,7 +14,7 @@ const TAIL_SLOTS: Array[int] = [16, 80, 48]
 const TOOLBOX_PILE_WIDTH := 2
 const NOTICE_SECONDS := 6.0
 const MECHANIC_FOOT := Vector2(8, 28)
-const MAIN_PLANE_OUT := 22
+const MAIN_PLANE_OUT := 44
 const SCENERY_CHANCE := 9
 const GROUND_BLEED := 48
 const SCENERY_BLEED := 14
@@ -28,6 +28,7 @@ var layout := AirfieldLayout.build(view)
 var elapsed := 0.0
 
 var _sprites := {}
+var _lettering := Lettering.load_default()
 var _plane_positions := {}
 var _headings := {}
 var _take_offs := {}
@@ -213,6 +214,8 @@ func _draw_thing(thing: Dictionary) -> void:
 	var sprite: IsoSprite = _sprites[thing["sprite"]]
 	var at := _screen(thing["ground"]) - Vector2(0, thing["lift"])
 	sprite.draw(self, at, thing["frame"], _placeholder(thing["sprite"]), thing["mirrored"])
+	if thing.has("text"):
+		_lettering.write(self, thing["sprite"], thing["text"], sprite.top_left(at), sprite.frame_size.x, thing["mirrored"])
 	if thing["key"] != "":
 		_hits.append({"rect": sprite.screen_rect(at), "key": thing["key"]})
 	if not thing["lines"].is_empty():
@@ -301,6 +304,7 @@ func _collect_hangar(hangar: AirfieldView.HangarView, rect: Rect2i) -> void:
 	if hangar.closed and hangar.reason != "":
 		lines.append(hangar.reason)
 	_add("hangar_closed" if hangar.closed else "hangar_open", centre, 0, false, "", 0.0, false, lines)
+	_things[-1]["text"] = hangar.name
 	if hangar.closed:
 		return
 	for index in mini(hangar.stored, TAIL_SLOTS.size()):
@@ -311,6 +315,7 @@ func _collect_shed(shed: AirfieldView.ShedView, rect: Rect2i) -> void:
 	var centre := _centre(rect)
 	var lines: Array[String] = [shed.name]
 	_add("shed", centre, 0, false, "", 0.0, false, lines)
+	_things[-1]["text"] = shed.name
 	for index in shed.parked:
 		var pile := Vector2(index % TOOLBOX_PILE_WIDTH * 8, index / TOOLBOX_PILE_WIDTH * 8)
 		_add("toolbox", Vector2(rect.end.x + 6, rect.position.y + 6) + pile)
@@ -375,6 +380,7 @@ func _collect_plane(stand: AirfieldView.StandView) -> void:
 	_add(shadow, ground, 0, mirrored, "", 0.0, true)
 	var lines: Array[String] = [stand.label]
 	_add(sprite, ground, spinning, mirrored, stand.key, 0.0, false, lines)
+	_things[-1]["text"] = Lettering.short_branch(stand.label)
 	if layout.stands.has(stand.key):
 		var origin: Vector2i = layout.stands[stand.key]
 		if stand.warning:
@@ -391,6 +397,7 @@ func _collect_take_off(stand: AirfieldView.StandView) -> void:
 	var lift := maxf(0.0, progress - 0.4) * TAKE_OFF_CLIMB
 	_add("plane_ne_shadow", ground, 0, true, "", 0.0, true)
 	_add("plane_ne", ground, int(elapsed * 16.0) % 2, true, stand.key, lift)
+	_things[-1]["text"] = Lettering.short_branch(stand.label)
 	_things[-1]["scenery"] = true
 
 

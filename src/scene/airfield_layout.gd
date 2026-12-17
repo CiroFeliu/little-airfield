@@ -12,6 +12,7 @@ const STAND_SIZE := Vector2i(64, 80)
 const STANDS_PER_ROW := 4
 const PARKING_PITCH := Vector2i(24, 36)
 const GAP := 16
+const APRON_GAP := 48
 const TAXIWAY_HEIGHT := 32
 const RUNWAY_HEIGHT := 48
 const HOLDING_SPACING := 56
@@ -57,7 +58,7 @@ static func build(view: AirfieldView) -> AirfieldLayout:
 	layout.apron_top = top + HANGAR_SIZE.y
 	var apron_bottom := top + HANGAR_SIZE.y + GAP
 	for band in bands:
-		var stands_top := top + HANGAR_SIZE.y + GAP
+		var stands_top := top + HANGAR_SIZE.y + APRON_GAP
 		apron_bottom = stands_top
 		var x := MARGIN + TOWER_SIZE.x + GAP
 		for index in band:

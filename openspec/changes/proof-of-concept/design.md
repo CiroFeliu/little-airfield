@@ -66,7 +66,7 @@ Plain `RefCounted` classes in `src/model/`, created by the scaffold before the b
 
 ### Names on hover, ground to the edges
 
-- The owner found the always-on labels killed the scene's charm, so names (branch, project, shed, a closed hangar's reason) show only while the pointer rests on the thing. The tower sign and a failed click's notice stay visible, since they ask for attention.
+- The owner found the always-on labels killed the scene's charm and asked for names written into the art: the project on the hangar's sign and the shed's board, the branch without its prefix on the plane's wing, in the art's pixel font and from the plates the art session measured (see "Names written on the sprites"). The scene paints them right after their sprite, so depth order, mirroring and the take-off's lift carry them. A name too long for its plate is cut; the whole name, and a closed hangar's reason, show while the pointer rests on the thing. Stands start 48 px in front of the hangars and the main plane stands 44 px out of its doorway, so neither covers a sign. The tower sign and a failed click's notice stay visible, since they ask for attention.
 - The owner found the airfield used the window badly. The scene fits its scale to the bounds of what it draws, not of the projected plan, and paints grass, taxiway and runway, with scattered trees, past the plan to the window's edges, so no dark bands are left.
 
 ### Click to open a worktree
