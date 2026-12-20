@@ -311,3 +311,51 @@ func test_a_take_off_lasts_while_other_projects_are_read() -> void:
 	memory.remember_status(_reading(true).projects[0])
 	var model := memory.model()
 	assert_eq(_plane_of(StandMapper.map(model, history.before(model)), "/a-1"), -1)
+
+
+func _pushed(now: WorktreeModel, earlier: WorktreeModel) -> bool:
+	return StandMapper.was_pushed(now, earlier)
+
+
+func _at(head: String, to_push: int) -> WorktreeModel:
+	var item := F.busy("/a-1")
+	item.head = head
+	item.commits_to_push = to_push
+	return item
+
+
+func test_a_new_commit_with_nothing_left_to_push_is_a_push() -> void:
+	assert_true(_pushed(_at("two", 0), _at("one", 0)))
+
+
+func test_the_first_push_and_a_late_push_count() -> void:
+	assert_true(_pushed(_at("one", 0), _at("one", WorktreeModel.NO_UPSTREAM)))
+	assert_true(_pushed(_at("one", 0), _at("one", 2)))
+
+
+func test_a_commit_alone_or_nothing_new_is_not_a_push() -> void:
+	assert_false(_pushed(_at("two", 1), _at("one", 0)))
+	assert_false(_pushed(_at("one", 0), _at("one", 0)))
+	assert_false(_pushed(_at("two", WorktreeModel.NO_UPSTREAM), _at("one", WorktreeModel.NO_UPSTREAM)))
+
+
+func test_a_worktree_seen_for_the_first_time_or_unreadable_before_did_not_push() -> void:
+	var unreadable := _at("one", WorktreeModel.NO_UPSTREAM)
+	unreadable.uncommitted_changes = WorktreeModel.UNKNOWN_CHANGES
+	assert_false(_pushed(_at("one", 0), null))
+	assert_false(_pushed(_at("one", 0), unreadable))
+	assert_eq(StandMapper.map(F.single(_at("one", 0))).all_stands()[0].pushed_head, "")
+
+
+func test_the_main_checkout_never_counts_as_pushed() -> void:
+	var main := _at("two", 0)
+	main.is_main = true
+	assert_false(_pushed(main, _at("one", 0)))
+
+
+func test_only_a_project_without_a_good_reading_before_is_seen_for_the_first_time() -> void:
+	var failed := F.airfield([F.project("alpha", [] as Array[WorktreeModel])] as Array[ProjectModel])
+	failed.projects[0].problem = "exit code 1"
+	assert_true(StandMapper.map(F.single(F.busy("/a-1"))).all_stands()[0].first_seen)
+	assert_true(StandMapper.map(F.single(F.busy("/a-1")), failed).all_stands()[0].first_seen)
+	assert_false(StandMapper.map(F.single(F.busy("/a-1")), F.single(F.worktree("/a-2"))).all_stands()[0].first_seen)

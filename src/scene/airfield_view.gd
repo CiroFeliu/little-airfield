@@ -14,16 +14,21 @@ class StandView:
 	var holding_position: int = -1
 	var mechanics: Array[Look] = []
 	var warning: bool = false
+	var first_seen: bool = false
+	var was_parked: bool = false
+	var pushed_head: String = ""
 
 
 class HangarView:
 	extends RefCounted
+	var project: String = ""
 	var name: String = ""
 	var closed: bool = false
 	var stale: bool = false
 	var reason: String = ""
 	var stands: Array[StandView] = []
 	var parked: Array[StandView] = []
+	var pushed: Array[StandView] = []
 	var stored: int = 0
 
 

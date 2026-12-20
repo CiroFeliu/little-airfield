@@ -43,6 +43,7 @@ func _ready() -> void:
 
 
 func _start_live() -> void:
+	_airfield.ambience = AirfieldAmbience.new(int(Time.get_unix_time_from_system()))
 	var feed := LiveFeed.new()
 	feed.round_ready.connect(_on_round)
 	add_child(feed)

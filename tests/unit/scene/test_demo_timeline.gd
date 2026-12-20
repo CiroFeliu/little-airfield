@@ -3,12 +3,14 @@ extends Suite
 const PlaneState := AirfieldView.PlaneState
 const Look := AirfieldView.Look
 const DEMO_LIMIT_SECONDS := 60.0
+const FRAME := 1.0 / 15.0
 
 
 func _seen_within_a_minute() -> Dictionary:
 	var timeline := DemoTimeline.load_default()
 	var seen := {}
 	var previous: AirfieldModel = null
+	var traffic := AirfieldTraffic.new()
 	var clock := 0.0
 	var index := 0
 	while clock < DEMO_LIMIT_SECONDS:
@@ -32,10 +34,30 @@ func _seen_within_a_minute() -> Dictionary:
 				seen[Look.keys()[look]] = true
 		if view.runway.size() >= 1 and view.holding.size() >= 2:
 			seen["runway with two holding"] = true
+		traffic.follow(view, AirfieldLayout.build(view))
+		for frame in int(timeline.seconds_at(index) / FRAME):
+			traffic.advance(FRAME)
+			for motion: PlaneMotion in traffic.planes.values():
+				_note(motion, seen)
 		previous = model
 		clock += timeline.seconds_at(index)
 		index += 1
 	return seen
+
+
+func _note(motion: PlaneMotion, seen: Dictionary) -> void:
+	seen["%s %s" % [PlaneMotion.Errand.keys()[motion.errand], PlaneMotion.Phase.keys()[motion.phase]]] = true
+	if motion.phase == PlaneMotion.Phase.TAXIING:
+		if motion.trip.from_door:
+			seen["out of the hangar"] = true
+		if motion.trip.to_door:
+			seen["into the hangar"] = true
+
+
+func test_demo_shows_every_kind_of_taxi_and_flight_within_a_minute() -> void:
+	var seen := _seen_within_a_minute()
+	for sight in ["NONE TAXIING", "out of the hangar", "into the hangar", "DEPARTURE TAXIING", "DEPARTURE TAKING_OFF", "CIRCUIT TAXIING", "CIRCUIT TAKING_OFF", "CIRCUIT PASSING", "CIRCUIT LANDING"]:
+		assert_true(seen.has(sight), "missing " + sight)
 
 
 func test_timeline_has_rounds() -> void:

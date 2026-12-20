@@ -5,12 +5,13 @@ const LARGE_PROJECTS := 30
 const BUSY_PROJECTS := 10
 const BUSY_WORKTREES := 5
 const QUIET_WITH_TWO := 10
-const USAGE := "Usage: godot --path . -s res://tools/benchmark.gd -- [--airfield demo|large|empty] [--seconds N] [--warmup N]"
+const USAGE := "Usage: godot --path . -s res://tools/benchmark.gd -- [--airfield demo|large|empty] [--ambience on|off] [--seconds N] [--warmup N]"
 
 var _airfield: Airfield
 var _previous: AirfieldModel = null
 var _kind := "demo"
 var _seconds := 6.0
+var _ambient := true
 var _warmup := 2.0
 var _clock := 0.0
 var _measuring := false
@@ -32,6 +33,8 @@ func _initialize() -> void:
 	if _kind == "empty":
 		return
 	_airfield = Airfield.new()
+	if not _ambient:
+		_airfield.ambience = null
 	root.add_child(_airfield)
 	root.size_changed.connect(_fit)
 	if _kind == "demo":
@@ -53,6 +56,10 @@ func _parse(arguments: PackedStringArray) -> bool:
 				if value not in ["demo", "large", "empty"]:
 					return false
 				_kind = value
+			"--ambience":
+				if value not in ["on", "off"]:
+					return false
+				_ambient = value == "on"
 			"--seconds":
 				_seconds = value.to_float()
 			"--warmup":
@@ -85,8 +92,8 @@ func _report() -> void:
 	var wall := (Time.get_ticks_usec() - _wall_start) / 1000000.0
 	var cpu_seconds := _cpu_seconds() - _cpu_start
 	var frames := maxi(_frames, 1)
-	print("airfield=%s window=%s fps=%.1f cpu=%.1f%% cpu_ms_per_frame=%.2f render_cpu_ms=%.2f render_gpu_ms=%.2f footprint_mb=%d" % [
-		_kind, root.size, _frames / wall, cpu_seconds / wall * 100.0, cpu_seconds * 1000.0 / frames,
+	print("airfield=%s ambience=%s window=%s fps=%.1f cpu=%.1f%% cpu_ms_per_frame=%.2f render_cpu_ms=%.2f render_gpu_ms=%.2f footprint_mb=%d" % [
+		_kind, "on" if _ambient else "off", root.size, _frames / wall, cpu_seconds / wall * 100.0, cpu_seconds * 1000.0 / frames,
 		_render_cpu_total / frames, _render_gpu_total / frames, _footprint_mb(),
 	])
 

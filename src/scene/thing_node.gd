@@ -41,6 +41,11 @@ static func placeholder_of(name_of_sprite: String) -> Color:
 	return Palette.STEEL
 
 
+func show_opacity(next: float) -> void:
+	if modulate.a != next:
+		modulate.a = next
+
+
 func screen_rect() -> Rect2:
 	return sprite.screen_rect(at)
 

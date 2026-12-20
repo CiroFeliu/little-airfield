@@ -8,16 +8,24 @@ static func map(model: AirfieldModel, previous: AirfieldModel = null) -> Airfiel
 	var view := AirfieldView.new()
 	view.tower_sign = model.problem
 	var unmerged_before := _unmerged_paths(previous)
+	var before := _readings(previous)
 	var waiting: Array[Dictionary] = []
 	for project_index in model.projects.size():
 		var project := model.projects[project_index]
 		var hangar := AirfieldView.HangarView.new()
+		hangar.project = project.id if project.id != "" else project.name
 		hangar.name = project.name
+		var earlier: Variant = before.get(hangar.project)
 		hangar.closed = project.problem != "" and project.read_at == 0
 		hangar.stale = project.problem != "" and project.read_at > 0
 		hangar.reason = stale_reason(project.problem, project.read_at, _time_zone_bias()) if hangar.stale else project.problem
 		for worktree in project.worktrees:
 			var stand := _stand(worktree, unmerged_before)
+			stand.first_seen = earlier == null
+			var last: WorktreeModel = earlier.get(worktree.path) if earlier != null else null
+			stand.was_parked = last != null and _plane(last, {}) == PlaneState.PANELS_OPEN
+			if was_pushed(worktree, last):
+				stand.pushed_head = worktree.head
 			if stand.plane == PlaneState.DEPARTED:
 				continue
 			if _is_active(stand, worktree):
@@ -26,6 +34,8 @@ static func map(model: AirfieldModel, previous: AirfieldModel = null) -> Airfiel
 				hangar.parked.append(stand)
 			else:
 				hangar.stored += 1
+				if stand.pushed_head != "":
+					hangar.pushed.append(stand)
 			if stand.plane == PlaneState.ON_RUNWAY:
 				view.runway.append(stand)
 			elif stand.plane == PlaneState.HOLDING:
@@ -102,6 +112,28 @@ static func _unmerged_paths(previous: AirfieldModel) -> Dictionary:
 			if not worktree.merged or not worktree.agents.is_empty():
 				paths[worktree.path] = true
 	return paths
+
+
+static func was_pushed(now: WorktreeModel, earlier: WorktreeModel) -> bool:
+	if earlier == null or now.is_main or now.head == "" or now.commits_to_push != 0:
+		return false
+	if earlier.uncommitted_changes == WorktreeModel.UNKNOWN_CHANGES:
+		return false
+	return earlier.commits_to_push != 0 or earlier.head != now.head
+
+
+static func _readings(model: AirfieldModel) -> Dictionary:
+	var readings := {}
+	if model == null:
+		return readings
+	for project in model.projects:
+		if project.problem != "" and project.read_at == 0:
+			continue
+		var worktrees := {}
+		for worktree in project.worktrees:
+			worktrees[worktree.path] = worktree
+		readings[project.id if project.id != "" else project.name] = worktrees
+	return readings
 
 
 static func _before_in_line(a: Dictionary, b: Dictionary) -> bool:

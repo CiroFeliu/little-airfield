@@ -148,3 +148,17 @@ func test_status_without_a_worktrees_list_is_unreadable() -> void:
 	var project := TaxilaneParser.parse_status('{"groups": [], "ungrouped": [], "failures": []}', ProjectModel.new())
 	assert_eq(project.problem, TaxilaneParser.UNREADABLE_OUTPUT)
 	assert_true(project.worktrees.is_empty())
+
+
+func test_the_commit_and_what_is_left_to_push_are_read() -> void:
+	assert_eq(_alpha_worktree(0).head, "0000000000000000000000000000000000000001")
+	assert_eq(_alpha_worktree(0).commits_to_push, 0)
+	assert_eq(_alpha_worktree(1).commits_to_push, WorktreeModel.NO_UPSTREAM)
+
+
+func test_a_wrongly_typed_commit_or_upstream_is_read_as_missing() -> void:
+	for upstream in ["\"gone\"", "{\"ahead\": null}", "{\"ahead\": \"2\"}", "{}"]:
+		var text := "{\"worktrees\": [{\"path\": \"/a\", \"head\": 7, \"status\": {\"upstream\": %s}}]}" % upstream
+		var worktree := TaxilaneParser.parse_status(text, ProjectModel.new()).worktrees[0]
+		assert_eq(worktree.head, "", upstream)
+		assert_eq(worktree.commits_to_push, WorktreeModel.NO_UPSTREAM, upstream)

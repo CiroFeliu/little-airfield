@@ -56,6 +56,8 @@ static func _worktree(entry: Dictionary) -> WorktreeModel:
 	var status := _dictionary(entry, "status")
 	worktree.uncommitted_changes = _int(status, "uncommittedChanges", WorktreeModel.UNKNOWN_CHANGES)
 	worktree.merged = _bool(status, "merged")
+	worktree.head = _string(entry, "head")
+	worktree.commits_to_push = _int(_dictionary(status, "upstream"), "ahead", WorktreeModel.NO_UPSTREAM)
 	var build := _dictionary(entry, "build")
 	worktree.build_running = maxi(_int(build, "running", 0), 0)
 	worktree.build_waiting = _int(build, "waiting", WorktreeModel.NOT_WAITING)

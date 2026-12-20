@@ -114,7 +114,7 @@ It imports the project, runs every test headless and fails when a test fails or 
 ./tools/benchmark.sh large
 ```
 
-It opens a window three times, six seconds each, and prints the CPU, the CPU per frame, the renderer's time and the memory footprint of each run, then the median CPU. `large` is an invented airfield with 30 projects and 80 worktrees, and `empty` an empty window. `RUNS`, `SECONDS_PER_RUN`, `RESOLUTION`, `SCREEN` and `RENDERING_METHOD` change how it runs. It only works on macOS, where it reads the CPU with `ps` and the memory with `vmmap`.
+It opens a window three times, six seconds each, and prints the CPU, the CPU per frame, the renderer's time and the memory footprint of each run, then the median CPU. `large` is an invented airfield with 30 projects and 80 worktrees, and `empty` an empty window. `RUNS`, `SECONDS_PER_RUN`, `RESOLUTION`, `SCREEN` and `RENDERING_METHOD` change how it runs, and `AMBIENCE=off` leaves out the clouds, the cat and the beacon. It only works on macOS, where it reads the CPU with `ps` and the memory with `vmmap`.
 
 ## Drawing the art
 

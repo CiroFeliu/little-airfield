@@ -224,3 +224,67 @@ func test_a_zoomed_plane_is_named_where_the_pointer_rests() -> void:
 	_point_at(airfield, _plane(airfield, "/a-1"))
 	assert_eq(_tag_lines(airfield), [["feature/waits"]])
 	airfield.free()
+
+
+func _of(airfield: Airfield, sprite_name: String) -> ThingNode:
+	for node in airfield.thing_nodes():
+		if node.sprite_name == sprite_name:
+			return node
+	return null
+
+
+func test_ambience_cannot_be_clicked_nor_names_itself() -> void:
+	var airfield := _airfield()
+	for sprite_name in ["cat", "beacon", "windsock"]:
+		assert_eq(_of(airfield, sprite_name).key, "", sprite_name)
+		assert_true(_of(airfield, sprite_name).lines.is_empty(), sprite_name)
+	airfield.free()
+
+
+func test_a_cloud_lies_under_every_shadow_and_redraws_nothing_else() -> void:
+	var airfield := _airfield()
+	airfield.elapsed = 30.0
+	airfield._process(STEP)
+	var cloud := _of(airfield, "cloud_shadow")
+	assert_eq(cloud.get_parent(), airfield.get_child(1))
+	assert_eq(cloud.get_index(), 0)
+	var before := _redraws(airfield)
+	airfield.elapsed += 1.0
+	airfield._process(0.0)
+	for node: ThingNode in before:
+		if node.sprite_name.begins_with("tree") or node.sprite_name.begins_with("plane") or node.sprite_name.begins_with("hangar"):
+			assert_eq(node.redraws, before[node], node.sprite_name)
+	assert_eq(airfield.ground_paints(), 1)
+	airfield.free()
+
+
+func test_without_ambience_only_the_windsock_is_left() -> void:
+	var airfield := Airfield.new()
+	airfield.ambience = null
+	airfield._process(STEP)
+	assert_eq(_of(airfield, "cat"), null)
+	assert_eq(_of(airfield, "beacon"), null)
+	assert_true(_of(airfield, "windsock") != null, "no windsock")
+	airfield.free()
+
+
+func test_a_plane_passing_over_is_drawn_above_everything() -> void:
+	var airfield := _airfield()
+	var motion: PlaneMotion = airfield._traffic.planes["/a-1"]
+	motion.errand = PlaneMotion.Errand.CIRCUIT
+	motion.begin(PlaneMotion.Phase.PASSING)
+	airfield._process(2.0)
+	assert_eq(_plane(airfield, "/a-1").get_index(), airfield.get_child(2).get_child_count() - 1)
+	airfield.free()
+
+
+func test_the_cone_of_a_building_main_checkout_stays_by_its_hangar() -> void:
+	var main := F.busy_main("/a")
+	main.build_running = 1
+	main.problem = "timed out"
+	var airfield := Airfield.new()
+	airfield.show_view(StandMapper.map(F.single(main)))
+	var door := airfield._screen(TaxiRoutes.door(airfield.layout, 0))
+	assert_true(_of(airfield, "cone") != null, "no cone")
+	assert_true(_of(airfield, "cone").at.distance_to(door) < 80.0, "it is %s away" % _of(airfield, "cone").at.distance_to(door))
+	airfield.free()

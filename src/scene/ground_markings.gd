@@ -6,10 +6,8 @@ const WHITE := Color("fff6da")
 const CASING := Color("a67c70")
 const LINE_WIDTH := 2.5
 const CASING_WIDTH := 4.5
-const TURN := 18.0
+const TURN := TaxiRoutes.TURN
 const STOP_BAR := 9.0
-const SIDE_LANE := 40
-const LATERAL := 62
 const KEY_LENGTH := 22.0
 const KEY_WIDTH := 6.0
 const KEY_PITCH := 10.0
@@ -24,44 +22,26 @@ var drawn_for := 0
 
 static func lead_lines(layout: AirfieldLayout) -> Array[PackedVector2Array]:
 	var lines: Array[PackedVector2Array] = []
-	var taxi := layout.taxiway.position.y + layout.taxiway.size.y / 2.0
+	var taxi := TaxiRoutes.taxi_line(layout)
 	for index in layout.hangars.size():
-		var hangar := layout.hangars[index]
-		var door := Vector2(hangar.position.x + hangar.size.x / 2.0, hangar.end.y)
-		var lane: float = layout.lanes[index]
-		if lane < taxi:
-			lines.append(_rounded([door, Vector2(door.x, lane), Vector2(SIDE_LANE, lane), Vector2(SIDE_LANE, taxi), Vector2(SIDE_LANE + TURN * 2.0, taxi)]))
-		else:
-			var sides: Array[float] = [-1.0]
+		var door := TaxiRoutes.door(layout, index)
+		var way_out := TaxiRoutes.door_to_taxiway(layout, index)
+		var sides: Array[float] = [1.0]
+		if layout.lanes[index] >= taxi:
+			sides = [-1.0]
 			if door.x + TURN * 2.0 < layout.entry().position.x:
 				sides.append(1.0)
-			for side in sides:
-				lines.append(_rounded([door, Vector2(door.x, taxi), Vector2(door.x + side * TURN * 2.0, taxi)]))
+		for side in sides:
+			lines.append(TaxiRoutes.rounded(way_out + PackedVector2Array([way_out[-1] + Vector2(side * TURN * 2.0, 0)])))
 		for origin: Vector2i in layout.hangar_stands[index]:
 			var nose := Vector2(origin) + Vector2(AirfieldLayout.STAND_SIZE.x / 2.0, AirfieldLayout.PLANE_SIZE.y + 4)
-			var lateral := origin.y + LATERAL
-			lines.append(_rounded([nose, Vector2(nose.x, lateral), Vector2(door.x, lateral), Vector2(door.x, lateral + TURN)]))
+			var to_column := TaxiRoutes.stand_to_column(layout, index, origin, nose.y)
+			lines.append(TaxiRoutes.rounded(to_column + PackedVector2Array([to_column[-1] + Vector2(0, TURN)])))
 			lines.append(PackedVector2Array([nose - Vector2(STOP_BAR, 0), nose + Vector2(STOP_BAR, 0)]))
 	var entry := layout.entry()
 	var middle := entry.position.x + entry.size.x / 2.0
-	lines.append(_rounded([Vector2(entry.position.x - TURN, taxi), Vector2(middle, taxi), Vector2(middle, entry.position.y)]))
+	lines.append(TaxiRoutes.rounded(PackedVector2Array([Vector2(entry.position.x - TURN, taxi), Vector2(middle, taxi), Vector2(middle, entry.position.y)])))
 	return lines
-
-
-static func _rounded(corners: Array[Vector2]) -> PackedVector2Array:
-	var points := PackedVector2Array([corners[0]])
-	for index in range(1, corners.size() - 1):
-		var before := corners[index - 1]
-		var corner := corners[index]
-		var after := corners[index + 1]
-		var radius := minf(TURN, minf(before.distance_to(corner), corner.distance_to(after)) / 2.0)
-		var start := corner.move_toward(before, radius)
-		var end := corner.move_toward(after, radius)
-		for step in 13:
-			var t := step / 12.0
-			points.append(start.lerp(corner, t).lerp(corner.lerp(end, t), t))
-	points.append(corners[-1])
-	return points
 
 
 func update(layout: AirfieldLayout) -> void:

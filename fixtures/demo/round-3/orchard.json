@@ -79,7 +79,7 @@
     {
       "path": "/demo/orchard-worktrees/bee-map",
       "branch": "feature/bee-map",
-      "head": "0000000000000000000000000000000000000000",
+      "head": "1111111111111111111111111111111111111111",
       "main": false,
       "locked": true,
       "folderMissing": false,
@@ -105,7 +105,10 @@
       ],
       "status": {
         "uncommittedChanges": 2,
-        "upstream": null,
+        "upstream": {
+          "ahead": 0,
+          "behind": 0
+        },
         "mainBranch": null,
         "base": null,
         "merged": false,
@@ -167,7 +170,16 @@
       "folderMissing": false,
       "origin": "taxilane",
       "base": "main",
-      "agents": [],
+      "agents": [
+        {
+          "name": "claude",
+          "state": "working",
+          "stateSource": "claude-code",
+          "herdrState": null,
+          "sessions": [],
+          "activity": null
+        }
+      ],
       "status": {
         "uncommittedChanges": 0,
         "upstream": null,

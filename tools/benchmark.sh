@@ -10,7 +10,7 @@ RESOLUTION="${RESOLUTION:-2560x1440}"
 results=""
 run=0
 while [ "$run" -lt "$RUNS" ]; do
-	line=$("$GODOT" --path . --resolution "$RESOLUTION" ${SCREEN:+--screen "$SCREEN"} ${RENDERING_METHOD:+--rendering-method "$RENDERING_METHOD"} -s res://tools/benchmark.gd -- --airfield "$AIRFIELD" --seconds "$SECONDS_PER_RUN" 2>&1 | grep '^airfield=')
+	line=$("$GODOT" --path . --resolution "$RESOLUTION" ${SCREEN:+--screen "$SCREEN"} ${RENDERING_METHOD:+--rendering-method "$RENDERING_METHOD"} -s res://tools/benchmark.gd -- --airfield "$AIRFIELD" --ambience "${AMBIENCE:-on}" --seconds "$SECONDS_PER_RUN" 2>&1 | grep '^airfield=')
 	printf '%s load=%s\n' "$line" "$(sysctl -n vm.loadavg | awk '{print $2}')"
 	results="$results$line
 "
